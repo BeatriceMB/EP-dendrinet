@@ -66,6 +66,10 @@ leaves 4 of 32\,768 trees unconverged on a trained checkpoint
 (Section~\ref{sec:cifar-converge}).}}
 \end{center}
 
+\tableofcontents
+\clearpage
+
+
 \section{What changes, and why}
 
 \paragraph{Standard DendriNet.} Every compartment $n$ (a branch segment or the soma) sits at
@@ -588,6 +592,7 @@ $p<10^{-11}$.}
 \end{itemize}
 
 \subsection*{In the library: \code{gate\_placement: energy} and an EP training strategy}
+\addcontentsline{toc}{subsection}{In the library: \code{gate\_placement: energy} and an EP training strategy}
 \label{sec:genergy-lib}
 
 To run this on CIFAR-10 the gated-energy model and EP are now part of the library (branch
@@ -697,6 +702,7 @@ carry over to this network, whose 64 neurons feed a trained MLP readout and whos
 be limited by other factors (input contacts, readout), not by how the trees couple.
 
 \subsection*{EP on CIFAR-10: first runs, and why the model became multistable}
+\addcontentsline{toc}{subsection}{EP on CIFAR-10: first runs, and why the model became multistable}
 \label{sec:cifar-ep}
 
 \paragraph{Runs.} Two more configurations use the same network, data split and protocol
@@ -815,6 +821,7 @@ stretches between minima.
 \end{itemize}
 
 \subsection*{Why the free phase does not converge, and how to make it converge}
+\addcontentsline{toc}{subsection}{Why the free phase does not converge, and how to make it converge}
 \label{sec:cifar-converge}
 
 \paragraph{Where the 12\% comes from.} The 64 trees of the population are independent
@@ -978,6 +985,7 @@ it would bias training toward the easy samples), and bounding the gate slope to 
 $\kappa < 1$ (it changes the model to suit the solver).
 
 \subsection*{Membrane channels, the soma-gate control, and EP on the passive model}
+\addcontentsline{toc}{subsection}{Membrane channels, the soma-gate control, and EP on the passive model}
 \label{sec:cifar-passive}
 
 \paragraph{Why another model.} Gates inside the energy make EP exact only by letting each
@@ -1142,6 +1150,7 @@ remaining cost is mainly an extra sparse summation per level and its memory traf
 fused single-pass kernel could largely remove.
 
 \section*{Where to find everything}
+\addcontentsline{toc}{section}{Where to find everything}
 \begin{itemize}
   \item Library change, trees: \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
   (diff: \href{\repo/compare/develop...two-way-axial-coupling}{\code{compare}}).
