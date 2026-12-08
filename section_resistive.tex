@@ -1,9 +1,9 @@
 % Resistive DendriNet and equilibrium propagation: methods and results.
 % Requires: amsmath, array, booktabs, graphicx. Figures and tables are in this folder.
-% Main results: cluster sweep resistive_ablation_01 (commit 7f472fe); EP across the network:
-% resistive_bp_vs_ep_01 (bd72998); gates inside the energy: resistive_genergy_01 (9da51fb);
+% Main results: cluster sweep resistive_ablation_01 (commit 3ba1133); EP across the network:
+% resistive_bp_vs_ep_01 (5af5ab6); gates inside the energy: resistive_genergy_01 (e74a213);
 % CIFAR-10: cifar_primary_01 (study/resistive-cifar). Appendix: earlier sweeps and the coupling
-% sweep resistive_coupling_01 (commit 6e3b186).
+% sweep resistive_coupling_01 (commit 23f7f6b).
 
 \section{Resistive dendrites and equilibrium propagation in DendriNet}
 \label{sec:resistive}
@@ -503,7 +503,7 @@ the compartment's own voltage always has an energy (its integral), and it change
 diagonal of the Hessian, so the links stay passive and reciprocal.
 
 \paragraph{Membrane channels} (\texttt{gate\_placement: membrane}, library commit
-\texttt{557c008}). Every link is a passive conductance and every dendritic compartment
+\texttt{ec43220}). Every link is a passive conductance and every dendritic compartment
 carries a trainable rectifying current
 \[
   I_c(V) = \tfrac{g_c}{2}\Bigl(V - \tfrac{s(V) - s(0)}{m}\Bigr), \qquad
@@ -521,7 +521,7 @@ have a knee that the inputs cross.
 
 \paragraph{The soma-gate control.} The membrane model keeps the soma's gate, so its control
 is the two-way network with passive dendrites and only the soma's gate (\texttt{membrane\_channel\_conductance: 0},
-commit \texttt{d8035c2}), 20 seeds; its steady state is one linear tree solve.
+commit \texttt{6509b3c}), 20 seeds; its steady state is one linear tree solve.
 
 \begin{figure}[t]
   \centering
@@ -562,7 +562,7 @@ moves to the DendriNet paper's contextual EMNIST task (its Section 2.9: a corrup
 Balanced character and a cue for one of 32 shifts, target $(c+s) \bmod 47$), where the
 paper's shunting tree beats a tuned additive tree by 3.3 points. Stage 1 trains the one-way,
 two-way, soma-gate and membrane models by backpropagation with the paper's protocol (10 seeds
-each, branch \texttt{study/resistive-context}, commit \texttt{754826f}). If the soma-gate
+each, branch \texttt{study/resistive-context}, commit \texttt{a8d3908}). If the soma-gate
 control falls well short of the gated network there, the gated-energy model with each tree
 solved on its own (Section~\ref{sec:cifarep}) is the way to train dendritic nonlinearity by
 EP; if not, EP against backpropagation on the passive model is the clean result.
@@ -668,7 +668,7 @@ removes that possible cause in three ways.
 \paragraph{Protocol.} As in the main run, with gates on: both teachers, depth 2 and 4, 0--3
 hidden layers, Adam and normalised SGD, cosine decay, learning rate chosen per setting on 3
 seeds from five values, 16 evaluation seeds; 5\,952 runs (cluster sweep
-\texttt{resistive\_coupling\_01}, commit \texttt{6e3b186}, torch 2.9.1). The Standard + BP
+\texttt{resistive\_coupling\_01}, commit \texttt{23f7f6b}, torch 2.9.1). The Standard + BP
 and Resistive + BP conditions are rerun and reproduce the main run's gates-on results
 exactly.
 

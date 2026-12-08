@@ -1,7 +1,7 @@
 date: 2026-12-01T08:53:06-05:00
 host: holygpu8a11103.rc.fas.harvard.edu
 job: 65238959 task: 0 of 8
-commit: 7f472fe7397ae13ce08193ec48fb4c41221ca5b9
+commit: 3ba11335079da922c3a44ac62676e9d9dea7a595
 uncommitted changes: 0
 command: resistive_sweep.py --stage 1 --out /n/home03/bbaldi/runs/resistive_ablation_01 
 python: 3.10.22

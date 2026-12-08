@@ -1,6 +1,6 @@
 CIFAR-10, gates inside the energy: first runs (Section 1.9)
 Runs: ~/runs/cifar_timing_02, seed 0, 10 epochs, NVIDIA A100-SXM4-40GB,
-branch study/resistive-cifar commit f9ad31b (library: two-way-population-network 9580dde).
+branch study/resistive-cifar commit c88583c (library: two-way-population-network 54b7fb6).
   cifar_primary_shunting_two_way_genergy     backprop (implicit differentiation)  667 s in all
   cifar_primary_shunting_two_way_genergy_ep  EP, beta 0.01, nudged phases float64 1054 s in all
 Two-way (gates outside) reference: 2.8 s/epoch median (~/runs/cifar_primary_01).

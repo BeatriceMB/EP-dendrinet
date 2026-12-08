@@ -1,7 +1,7 @@
 date: 2026-12-01T18:03:46-05:00
 host: holygpu8a11202.rc.fas.harvard.edu
 job: 65348877 task: 0 of 8
-commit: 6e3b186015baadeca3e0000222079b1e9f07449c
+commit: 23f7f6b8d17c2c88f864fc8afad5d7a31f9908d1
 uncommitted changes: 0
 command: resistive_sweep.py --stage 2 --out /n/home03/bbaldi/runs/resistive_coupling_01 --teachers one_way,two_way --depths 2,4 --hidden 0,1,2,3 --opts adam,nsgd --gates on --conds std_bp,res_bp,std_bp_frozen,res_bp_frozen,std_bp_sepnorm,res_bp_sepnorm,res_bp_matched --epochs 20 --sel-seeds 3 --seeds 16
 python: 3.10.22

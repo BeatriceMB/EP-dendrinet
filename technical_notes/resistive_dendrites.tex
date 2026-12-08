@@ -11,13 +11,13 @@
 \sloppy\emergencystretch=3em
 
 \newcommand{\repo}{https://github.com/BeatriceMB/dendrinet-exp}
-\newcommand{\pin}{042bccb121a2751e8639a9e6657ffec182711a9f}
-\newcommand{\pinpop}{a93ab4713fe5ac8b295c0500f4b6f90b757d622b}
-\newcommand{\pinstudy}{4417de3477ab0034380ecbd6dcd00ae382949bf1}
-\newcommand{\pinep}{bd72998af68e3884ee6b0f896fa36c348ba9bb3e}
-\newcommand{\pingen}{9da51fb}
-\newcommand{\pinlib}{9580ddef667623f0ed803e6dd8113dcf97c8913f}
-\newcommand{\pincifargen}{f9ad31b6c2d2657eab2fa47a5d28c7742ca21da3}
+\newcommand{\pin}{2fc7e636b139ed4f6821f6ab99dc2905b3a90438}
+\newcommand{\pinpop}{9243c2897c434b1b690591573063911da4d0138a}
+\newcommand{\pinstudy}{1a022b497ddf169726a5350d679da159aadf5ee8}
+\newcommand{\pinep}{5af5ab615a2cd4d0f5258772f9434de9f23556ef}
+\newcommand{\pingen}{e74a213}
+\newcommand{\pinlib}{54b7fb6899a3d4277d1220809f5b3691240a147b}
+\newcommand{\pincifargen}{c88583c248b0d09d2cbfc7f1083533cc635f8e75}
 \newcommand{\rec}{src/dendritic_modeling/networks/architectures/recurrent}
 \newcommand{\src}{src/dendritic_modeling/networks/architectures/excitation_inhibition/dendritic}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -189,7 +189,7 @@ Branch \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
 \href{\repo/compare/develop...two-way-axial-coupling}{\code{compare/develop...two-way-axial-coupling}}.
 In total 14 files and about 520 added lines: roughly 40 lines of physics; the rest is
 configuration, error checks, documentation and tests. The links below are pinned to commit
-\code{042bccb}.
+\code{2fc7e63}.
 
 \begin{center}
 \small
@@ -231,7 +231,7 @@ commits on top of the previous branch (diff:
 \href{\repo/compare/two-way-axial-coupling...two-way-population-network}{\code{compare}}):
 population support (7 files, 323 lines) and the matched start (14 files, 632 lines, of which
 about 200 are the matching module and 220 its tests). Links are pinned to commit
-\code{a93ab47}.
+\code{9243c28}.
 
 \begin{center}
 \small
@@ -454,7 +454,7 @@ satisfy.
 error averaged over outputs), 1--3 hidden layers of 8 neurons, depth-2 and depth-4 trees,
 both teachers, Adam and normalised SGD, gates on, and the strict protocol (learning rate chosen
 on 3 seeds, 16 evaluation seeds): 216 configurations, 3\,456 evaluation runs (cluster sweep
-\code{resistive\_bp\_vs\_ep\_01}, commit \code{bd72998}). Three conditions, all on the
+\code{resistive\_bp\_vs\_ep\_01}, commit \code{5af5ab6}). Three conditions, all on the
 resistive student: backpropagation, EP inside trees with exact errors between neurons
 (\code{res\_ep\_exact}), and EP across the whole network (\code{res\_ep\_sym}).
 
@@ -555,7 +555,7 @@ gates; only the steady state is computed differently.
 \paragraph{Sweep.} The same grid as Section~\ref{sec:ep-network} (both teachers, depth 2 and
 4, 1--3 hidden layers, 1, 4 and 10 outputs, Adam and normalised SGD, gates on, strict
 protocol), condition \code{res\_genergy} only: 72 configurations, 1\,152 evaluation runs
-(cluster folder \code{resistive\_genergy\_01}, commit \code{9da51fb}). They are paired with the
+(cluster folder \code{resistive\_genergy\_01}, commit \code{e74a213}). They are paired with the
 backpropagation and EP runs of \code{resistive\_bp\_vs\_ep\_01}, which used identical code for
 those conditions and the same seeds.
 
@@ -592,7 +592,7 @@ $p<10^{-11}$.}
 
 To run this on CIFAR-10 the gated-energy model and EP are now part of the library (branch
 \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, commit
-\code{9580dde}). Both are opt-in; defaults are unchanged.
+\code{54b7fb6}). Both are opt-in; defaults are unchanged.
 \begin{itemize}
   \item \textbf{Model option} \code{gate\_placement: energy} (with \code{axial\_coupling:
   two\_way}), for trees and population networks
@@ -700,7 +700,7 @@ be limited by other factors (input contacts, readout), not by how the trees coup
 \label{sec:cifar-ep}
 
 \paragraph{Runs.} Two more configurations use the same network, data split and protocol
-(branch \code{study/resistive-cifar}, commit \code{f9ad31b}):
+(branch \code{study/resistive-cifar}, commit \code{c88583c}):
 \begin{itemize}
   \item \code{cifar\_primary\_shunting\_two\_way\_genergy.yaml}: gates inside the energy,
   trained by backpropagation (implicit differentiation);
@@ -990,7 +990,7 @@ Hessian, so the links stay passive and reciprocal. This was tested in parallel w
 solver analysis above.
 
 \paragraph{Membrane channels} (\code{gate\_placement: membrane}, library commit
-\code{557c008}). Every link is a passive conductance and every dendritic compartment carries a
+\code{ec43220}). Every link is a passive conductance and every dendritic compartment carries a
 trainable rectifying current
 \[
   I_c(V) = \tfrac{g_c}{2}\Bigl(V - \tfrac{s(V) - s(0)}{m}\Bigr), \qquad
@@ -1009,7 +1009,7 @@ only 16--26\% of compartments have a knee that the inputs cross.
 
 \paragraph{The soma-gate control.} The membrane model keeps the soma's gate, so its control
 is the two-way network with passive dendrites and only the soma's gate (\code{membrane\_channel\_conductance: 0}, commit
-\code{d8035c2}), 20 seeds. Its dendrites are linear, so the steady state is one linear tree
+\code{6509b3c}), 20 seeds. Its dendrites are linear, so the steady state is one linear tree
 solve.
 
 \begin{figure}[t]
@@ -1061,7 +1061,7 @@ no difference so far. The comparison is provisional until the 20 seeds are in.
   backpropagation and with the paper's protocol, the one-way model, the two-way model, the
   soma-gate control and the membrane model (10 seeds each; branch
   \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, commit
-  \code{754826f}; the gates are calibrated on the training stream before training, as in the
+  \code{a8d3908}; the gates are calibrated on the training stream before training, as in the
   paper). If the soma-gate control falls well short of the gated network there, dendritic
   nonlinearity matters, and the gated-energy route of
   Section~\ref{sec:cifar-converge} (each tree on its own, the exact pass) is the way to train it
@@ -1153,7 +1153,7 @@ fused single-pass kernel could largely remove.
   \item Membrane channels and the soma-gate control (\code{gate\_placement: membrane},
   \code{membrane\_channel\_conductance: 0}): library branch
   \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, commits
-  \code{557c008} and \code{d8035c2}.
+  \code{ec43220} and \code{6509b3c}.
   \item Contextual EMNIST study:
   \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, folder
   \code{studies/resistive\_context/} (four configs, \code{calibrate.py},
@@ -1162,9 +1162,9 @@ fused single-pass kernel could largely remove.
   \href{\repo/tree/study/resistive-ep}{\code{study/resistive-ep}}, folder
   \code{studies/dendritic\_depth/} (\code{resistive\_ep.py}, \code{resistive\_sweep.py},
   \code{resistive\_analyze.py}, \code{resistive\_report.py}, \code{resistive\_bench.py});
-  EP across the whole network and multi-output tasks from commit \code{bd72998}; gates inside
+  EP across the whole network and multi-output tasks from commit \code{5af5ab6}; gates inside
   the energy (\code{resistive\_energy.py}, condition \code{res\_genergy}) from commit
-  \code{9da51fb}.
+  \code{e74a213}.
   \item Free-phase convergence analysis and the exact pass (Section~\ref{sec:cifar-converge}):
   not yet in the repository.
 \end{itemize}
