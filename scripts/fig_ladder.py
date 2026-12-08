@@ -64,16 +64,19 @@ def summ(m):
 def compute(abl, net, gen):
     rows = []
     H = lambda lo, hi: (lambda d: (d.hidden >= lo) & (d.hidden <= hi))
-    steps = [("trees_net", "res_ep_exact", "res_bp", H(1, 3)),
-             ("trees_single", "res_ep_limit", "res_bp", H(0, 0)),
-             ("broadcast", "res_ep_limit", "res_ep_exact", H(1, 3)),
-             ("nudge", "res_ep", "res_ep_limit", H(0, 3)),
-             ("total_closed", "res_ep_limit", "res_bp", H(0, 3)),
-             ("total_nudge", "res_ep", "res_bp", H(0, 3))]
-    for key, a, b, f in steps:
-        for gt in ["on", "off"]:
-            r = summ(pairs(abl, a, abl, b, lambda d, f=f, gt=gt: f(d) & (d.gates == gt)))
-            rows.append(dict(panel="B", key=key, gates=gt, a=a, b=b, hidden="all", **r))
+    # b: each method of the top row of panel a against backprop, networks with hidden layers
+    # (h = 1-3) only, so that every row uses the same paired runs and the steps between rows
+    # multiply exactly to the total. The step ratios themselves are written too (panel "Bstep").
+    rungs = [("exact", "res_ep_exact"), ("limit", "res_ep_limit"), ("nudge", "res_ep")]
+    for gt in ["on", "off"]:
+        f = lambda d, gt=gt: H(1, 3)(d) & (d.gates == gt)
+        prev = "res_bp"
+        for i, (key, a) in enumerate(rungs, 1):
+            rows.append(dict(panel="B", key=key, gates=gt, a=a, b="res_bp", hidden="1-3",
+                             **summ(pairs(abl, a, abl, "res_bp", f))))
+            rows.append(dict(panel="Bstep", key=f"step{i}", gates=gt, a=a, b=prev, hidden="1-3",
+                             **summ(pairs(abl, a, abl, prev, f))))
+            prev = a
     net1, gen1 = net[net.outputs == 1], gen[gen.outputs == 1]
     series = [("exact", abl, "res_ep_exact", abl), ("broadcast", abl, "res_ep_limit", abl),
               ("sym", net1, "res_ep_sym", net1), ("genergy", gen1, "res_genergy", net1)]
@@ -139,37 +142,34 @@ def draw(d, out):
     head(0.005, 0.99, "a", "The ladder: each box trains the same network a different way; "
          "bold is what the arrow into it changes")
 
-    # b: cost of each step
+    # b: each method of the ladder's top row, against backprop
     B = d[d.panel == "B"]
-    order = [("trees_net", n1 + " EP inside trees,\nnetworks ($h = 1$--$3$)"),
-             ("trees_single", n1 + " EP inside trees,\nsingle neurons ($h = 0$)"),
-             ("broadcast", n2 + " scalar broadcast"), ("nudge", n3 + " finite nudge"),
-             ("total_closed", n1 + " + " + n2 + ": closed-form EP"),
-             ("total_nudge", n1 + " + " + n2 + " + " + n3 + ": finite-nudge EP")]
-    ypos = [0, 1, 2, 3, 4.75, 5.75]
-    for (k, _), y in zip(order, ypos):
-        for gt, col, off in [("on", BLUE, -0.16), ("off", ORANGE, 0.16)]:
-            r = B[(B.key == k) & (B.gates == gt)].iloc[0]
+    names = ["backpropagation", "EP inside each tree;\nexact errors between neurons",
+             "EP inside each tree;\nscalar broadcast", "EP inside each tree;\nscalar broadcast;\nfinite nudge, float32"]
+    for y, key in enumerate([None, "exact", "limit", "nudge"]):
+        for gt, col, off in [("on", BLUE, -0.12), ("off", ORANGE, 0.12)]:
+            if key is None:
+                axB.plot(1, y + off, "o", ms=4.5, mfc=col, mec=col, zorder=3)
+                continue
+            r = B[(B.key == key) & (B.gates == gt)].iloc[0]
             sig = (r.lo > 1) or (r.hi < 1)
             axB.plot([r.lo, r.hi], [y + off] * 2, color=col, lw=1.2, solid_capstyle="butt", zorder=2)
             axB.plot(r.ratio, y + off, "o", ms=4.5, mfc=col if sig else "white", mec=col, mew=1.1, zorder=3)
+    for i, lab in enumerate([n1, n2, n3]):
+        axB.text(0.935, i + 0.5, lab, fontsize=10, va="center", ha="left", color="0.3")
     axB.axvline(1, color="0.55", lw=0.8, zorder=1)
-    axB.axhline(3.85, color="0.75", lw=0.6, ls="--")
-    axB.set_yticks(ypos); axB.set_yticklabels([o[1] for o in order]); axB.tick_params(axis="y", length=0)
-    for y, t in [(-1.1, "single steps:\nafter / before the arrow"), (4.1, "all steps:\nEP / backpropagation")]:
-        axB.text(-0.03, y, "\n".join(r"\textit{%s}" % l for l in t.split("\n")), transform=axB.get_yaxis_transform(),
-                 fontsize=8, color="0.3", va="center", ha="right", linespacing=1.15)
-    axB.set_ylim(6.2, -1.75); axB.spines["left"].set_visible(False)
-    axB.set_xscale("log"); axB.set_xlim(0.93, 1.42)
-    axB.xaxis.set_major_locator(FixedLocator([0.95, 1, 1.1, 1.2, 1.3, 1.4]))
+    axB.set_yticks(range(4)); axB.set_yticklabels(names); axB.tick_params(axis="y", length=0)
+    axB.set_ylim(3.5, -0.5); axB.spines["left"].set_visible(False)
+    axB.set_xscale("log"); axB.set_xlim(0.93, 1.52)
+    axB.xaxis.set_major_locator(FixedLocator([0.95, 1, 1.1, 1.2, 1.3, 1.4, 1.5]))
     axB.xaxis.set_minor_locator(NullLocator())
     axB.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
-    axB.set_xlabel("error ratio (1: no cost; 1.2: 20\\% more error)")
+    axB.set_xlabel("error ratio, method / backpropagation")
     leg = [Line2D([], [], marker="o", ls="-", color=BLUE, mfc=BLUE, ms=4.5, label="dendritic gates on"),
            Line2D([], [], marker="o", ls="-", color=ORANGE, mfc=ORANGE, ms=4.5, label="gates off"),
            Line2D([], [], marker="o", ls="none", color="0.4", mfc="white", ms=4.5, label="interval includes 1")]
     axB.legend(handles=leg, loc="upper right", handlelength=1.5, borderaxespad=0.1, bbox_to_anchor=(1.03, 1.03))
-    head(0.005, 0.625, "b", "In networks, EP inside trees costs nothing;\nthe gap opens between neurons")
+    head(0.005, 0.625, "b", "EP inside trees costs nothing; the broadcast\nand float32 rounding open the gap")
 
     # c: by hidden layers
     C = d[d.panel == "C"]
