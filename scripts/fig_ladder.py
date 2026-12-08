@@ -136,10 +136,6 @@ def draw(d, out):
     xv = xs[1] + 0.025
     arr((xv, y1), (xs[2], y2 + bh / 2), connectionstyle="angle,angleA=-90,angleB=0,rad=0")
     arr((xs[2] + bw, y2 + bh / 2), (xs[3], y2 + bh / 2))
-    axA.text(xv - 0.012, y2 + bh / 2,
-             r"Problem with %s: every hidden" % n2 + "\nneuron gets the same error.\n"
-             r"Fix: replace %s, so each hidden" % n2 + "\nneuron gets its own error by EP.",
-             ha="right", va="center", fontsize=8, linespacing=1.2)
     head(0.005, 0.99, "a", "The ladder: each box trains the same network a different way; "
          "bold is what the arrow into it changes")
 
