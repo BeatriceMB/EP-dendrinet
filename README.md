@@ -23,6 +23,10 @@ branches, listed in the technical notes).
   tab_main.tex, tab_ladder.tex, tab_cells.tex. Regenerate with
   studies/dendritic_depth/resistive_analyze.py and resistive_report.py on branch
   study/resistive-ep (commit c08b386).
+- Figure 3 (fig_ladder.pdf; 3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the
+  stage-2 results of resistive_ablation_01, resistive_bp_vs_ep_01 and resistive_genergy_01.
+  `python scripts/fig_ladder.py ~/runs/resistive_ablation_01 ~/runs/resistive_bp_vs_ep_01 ~/runs/resistive_genergy_01`
+  writes fig_ladder.pdf and data/fig_ladder_data.csv (the plotted numbers).
 - EP across the whole network (3.3): ~/runs/resistive_bp_vs_ep_01 (3,456 runs, commit
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
