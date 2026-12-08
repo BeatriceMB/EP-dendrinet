@@ -433,10 +433,19 @@ No run diverged.
   \label{tab:main}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!tbp]
   \centering
+  \includegraphics[width=\linewidth]{fig_teacher_student.pdf}\\[6pt]
+  \makebox[\linewidth][l]{\textbf{b}}\\[-2pt]
   \includegraphics[width=\linewidth]{fig_ratios.pdf}
-  \caption{Score of each resistive condition divided by Standard + BP on the same seed,
+  \caption{(a)~The teacher--student task (Section~\ref{sec:design}). The same random inputs
+  drive a fixed teacher and a student of the same architecture; the student is trained, by
+  backpropagation or EP, to reproduce the teacher's output, and its validation NMSE is the
+  score used throughout Section~\ref{sec:synthetic}. Each network has 0--3 hidden populations
+  of 8 neurons (one population, three of its neurons, drawn) and one output neuron, and every
+  neuron is a binary tree of depth 2 or 4. Standard and resistive students are each trained on
+  a standard and a resistive teacher, so every model meets a teacher of its own kind and of the
+  other kind. (b)~Score of each resistive condition divided by Standard + BP on the same seed,
   for every teacher, tree depth (d) and number of hidden populations (h); gates on. Small
   dots: single seeds; large marks: geometric mean over 16 seeds. Log scale; below 1 favours
   the resistive model.}
@@ -480,7 +489,8 @@ below it.
 \begin{figure}[!tbp]
   \centering
   \includegraphics[width=\linewidth]{fig_ladder.pdf}
-  \caption{Where EP's gap to backpropagation comes from, and how it closes. (a)~The
+  \caption{Where EP's gap to backpropagation comes from, and how it closes, on the
+  teacher--student task (Figure~\ref{fig:ratios}a). (a)~The
   approximation ladder: each box is a way of training the same network, and each arrow
   changes one thing (in bold) relative to the box before it; \ding{172}--\ding{174} are the
   steps whose cost (b) measures. The bottom row replaces the scalar broadcast \ding{173}, which

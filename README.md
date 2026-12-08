@@ -23,6 +23,8 @@ branches, listed in the technical notes).
   tab_main.tex, tab_ladder.tex, tab_cells.tex. Regenerate with
   studies/dendritic_depth/resistive_analyze.py and resistive_report.py on branch
   study/resistive-ep (commit c08b386).
+- Figure 2a (fig_teacher_student.pdf): schematic of the teacher-student task, no data;
+  `python scripts/fig_teacher_student.py`.
 - Figure 3 (fig_ladder.pdf; 3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the
   stage-2 results of resistive_ablation_01, resistive_bp_vs_ep_01 and resistive_genergy_01.
   `python scripts/fig_ladder.py ~/runs/resistive_ablation_01 ~/runs/resistive_bp_vs_ep_01 ~/runs/resistive_genergy_01`
