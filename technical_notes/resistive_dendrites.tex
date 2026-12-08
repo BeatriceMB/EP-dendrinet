@@ -1018,7 +1018,7 @@ solve.
 \caption{CIFAR-10, the paper's primary network. (A) Test accuracy of each model: dots are
 seeds, bars means with 95\% seed-bootstrap intervals; middle, the paired difference from the
 paper's one-way model; right, the epoch of the best validation loss. (B) The paired difference
-that each change makes. EP had finished 10 of 20 seeds and the membrane pilot has 3. Script:
+that each change makes. The membrane pilot has 3 seeds. Script:
 \code{studies/resistive\_cifar/plot\_accuracy.py}.}
 \label{fig:cifar-accuracy}
 \end{figure}
@@ -1042,16 +1042,20 @@ outside it, the soma-gate model is trained exactly by EP with cheap relaxations:
 both nudged phases converge in 2 Newton steps for every sample. On the trained seed-0 model
 EP's update differs from the exact gradient by 1.4\% at $\beta=0.01$, 0.12\% at 0.003 and
 0.013\% at 0.001: the centred estimate's bias, which grows as training steepens the soma's gate
-(slopes up to 75). The runs therefore use $\beta=0.001$, with the nudged phases in float64. An
-EP run takes about 5\,h. With 10 of 20 seeds finished, EP reaches 50.38\% [50.13, 50.60],
-$-0.11$ points [$-0.52$, $+0.29$] from backpropagation on the same seeds and model, better in 4 of 10:
-no difference so far. The comparison is provisional until the 20 seeds are in.
+(slopes up to 75). The runs therefore use $\beta=0.001$, with the nudged phases in float64.
+Over 20 seeds EP reaches 50.36\% [50.17, 50.53], $-0.22$ points [$-0.50$, $+0.07$] from
+backpropagation on the same seeds and model, better in 7 of 20: within half a point, with no
+significant difference. An EP run takes 1.7\,h on an A100 (8.5\,s per epoch, 1.9 times
+backpropagation's 4.5\,s).
 
 \paragraph{Next, in both directions.} Two questions remain, and they have different homes.
 \begin{itemize}
-  \item \textbf{EP against backpropagation.} On CIFAR-10 this is the passive soma-gate model,
-  20 seeds each (EP running). It is exact EP on a model that is 1 point below the gated
-  network.
+  \item \textbf{EP against backpropagation.} On CIFAR-10, on the passive soma-gate model, EP
+  is within half a point of backpropagation over 20 seeds, with no significant difference. It
+  is exact EP on a model 1 point below the gated network. On the contextual task below, EP on
+  the soma-gate and membrane models runs alongside stage 1 (the training loop that task uses
+  gained an EP option, library commit \code{9fe193a}; configurations on
+  \code{study/resistive-context}, commit \code{6011171}).
   \item \textbf{Whether dendritic nonlinearity matters, and whether EP can train it.} Clean
   CIFAR-10 cannot show it, so the test moves to the paper's contextual task
   (Section~2.9 of the paper): a corrupted EMNIST Balanced character (gain 0.05--20 and
@@ -1092,7 +1096,7 @@ no difference so far. The comparison is provisional until the 20 seeds are in.
   1.0 point over passive dendrites with the soma's gate (Section~\ref{sec:cifar-passive}). The gated-energy model and an EP training strategy are now in the library
   (Section~\ref{sec:genergy-lib}). On CIFAR-10, EP tracks backpropagation over the first 10
   epochs, but training steepens the gates until the energy becomes multistable, which makes
-  the steady state slow and partly arbitrary (Section~\ref{sec:cifar-ep}); the 12\% of samples that do not converge come mostly from a solver that treats a sample's 64 trees as one problem, and solving each tree on its own and exactly, in one pass from the tips to the soma, leaves 4 of 32\,768 trees unconverged on a trained checkpoint (Section~\ref{sec:cifar-converge}). In parallel, a passive model with only the soma's gate, which EP trains exactly and cheaply, comes within 1 point of the gated network on CIFAR-10, and EP against backpropagation on it is running; whether dendritic nonlinearity matters is moving to the paper's contextual EMNIST task (Section~\ref{sec:cifar-passive}). The study code also contains variants without weight transport (fixed
+  the steady state slow and partly arbitrary (Section~\ref{sec:cifar-ep}); the 12\% of samples that do not converge come mostly from a solver that treats a sample's 64 trees as one problem, and solving each tree on its own and exactly, in one pass from the tips to the soma, leaves 4 of 32\,768 trees unconverged on a trained checkpoint (Section~\ref{sec:cifar-converge}). In parallel, a passive model with only the soma's gate, which EP trains exactly and cheaply, comes within 1 point of the gated network on CIFAR-10, and EP trains it as well as backpropagation (within half a point over 20 seeds); whether dendritic nonlinearity matters is moving to the paper's contextual EMNIST task (Section~\ref{sec:cifar-passive}). The study code also contains variants without weight transport (fixed
   random or Kolen--Pollack feedback weights), which strictly are no longer EP; they are not
   part of these results.
     \item Exact EP rests on two assumptions that passive biophysics does not provide: symmetric

@@ -529,7 +529,7 @@ commit \texttt{6509b3c}), 20 seeds; its steady state is one linear tree solve.
   \caption{CIFAR-10, the paper's primary network. (A) Test accuracy of each model: dots are
   seeds, bars means with 95\% seed-bootstrap intervals; middle, the paired difference from
   the paper's one-way model; right, the epoch of the best validation loss. (B) The paired
-  difference that each change makes. EP had finished 10 of 20 seeds and the membrane pilot
+  difference that each change makes. The membrane pilot
   has 3. Script: \texttt{studies/resistive\_cifar/plot\_accuracy.py}.}
   \label{fig:cifaracc}
 \end{figure}
@@ -552,17 +552,20 @@ nudged phases converge in 2 Newton steps for every sample. On the trained seed-0
 update differs from the exact gradient by 1.4\% at $\beta=0.01$, 0.12\% at 0.003 and 0.013\%
 at 0.001, the centred estimate's bias, which grows as training steepens the soma's gate
 (slopes up to 75). The runs therefore use $\beta=0.001$, with the nudged phases in float64.
-With 10 of 20 seeds finished, EP reaches 50.38\% [50.13, 50.60], $-0.11$ points [$-0.52$, $+0.29$] from backpropagation on the same seeds and model,
-better in 4 of 10: no
-difference so far.
+Over 20 seeds EP reaches 50.36\% [50.17, 50.53], $-0.22$ points [$-0.50$, $+0.07$] from
+backpropagation on the same seeds and model, better in 7 of 20: within half a point, with no
+significant difference. An EP run takes 1.7\,h on an A100 (8.5\,s per epoch, 1.9 times
+backpropagation's 4.5\,s).
 
-\paragraph{Next.} EP against backpropagation on CIFAR-10 is the passive soma-gate model, 20
-seeds each (EP running). Whether dendritic nonlinearity matters, and whether EP can train it,
+\paragraph{Next.} On CIFAR-10, EP trains the passive soma-gate model as well as
+backpropagation does. Whether dendritic nonlinearity matters, and whether EP can train it,
 moves to the DendriNet paper's contextual EMNIST task (its Section 2.9: a corrupted EMNIST
 Balanced character and a cue for one of 32 shifts, target $(c+s) \bmod 47$), where the
 paper's shunting tree beats a tuned additive tree by 3.3 points. Stage 1 trains the one-way,
 two-way, soma-gate and membrane models by backpropagation with the paper's protocol (10 seeds
-each, branch \texttt{study/resistive-context}, commit \texttt{a8d3908}). If the soma-gate
+each, branch \texttt{study/resistive-context}, commit \texttt{a8d3908}); alongside it, EP
+trains the soma-gate and membrane models, which it trains exactly (the paper's training loop
+gained an EP option; configurations at commit \texttt{6011171}). If the soma-gate
 control falls well short of the gated network there, the gated-energy model with each tree
 solved on its own (Section~\ref{sec:cifarep}) is the way to train dendritic nonlinearity by
 EP; if not, EP against backpropagation on the passive model is the clean result.
@@ -646,7 +649,7 @@ Three forms keep EP exact:
     \toprule
     Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) \\
     \midrule
-    None (soma gate only) & yes & yes & 50.58\% (20 seeds); EP 50.38\% (10 seeds) \\
+    None (soma gate only) & yes & yes & 50.58\% (20 seeds); EP 50.36\% (20 seeds) \\
     Gates outside the energy & no & yes, one pass & 51.61\% (20 seeds) \\
     Gates inside the energy & yes & only while $\kappa<1$ & multistable after training \\
     A, rectifying channel & yes & always & 50.01\% (3 seeds) \\
@@ -674,7 +677,7 @@ A with $g_c\gg a_i$ and B, the only EP-exact option that amplifies.
   \item The EP comparisons with dendritic gates are on small networks (8 neurons per hidden
   population, 20 epochs, CPU) and a teacher copy. On CIFAR-10, EP has run on the gated-energy
   model for 10 epochs on one seed (Section~\ref{sec:cifarep}), and on the passive soma-gate
-  model for 10 of 20 seeds (Section~\ref{sec:cifarpassive}); the membrane model has 3 seeds.
+  model for 20 seeds (Section~\ref{sec:cifarpassive}); the membrane model has 3 seeds.
   \item The resistive advantage on the synthetic task (with a matched start, on both
   teachers) does not appear on CIFAR-10, where two-way coupling only speeds up convergence.
   On CIFAR-10 dendritic nonlinearity is worth about one point, so whether it matters, and
@@ -684,8 +687,8 @@ A with $g_c\gg a_i$ and B, the only EP-exact option that amplifies.
   \item The gated-energy model costs 4--8 times as much per run as one-pass backpropagation
   on CPU on the synthetic task, and on CIFAR-10 after training 23 (backpropagation) to 36
   (EP) times as much per epoch as the two-way model on an A100, because the energy became
-  multistable. The membrane model costs 3.5 times the two-way model per epoch, and an EP run
-  on the soma-gate model about 5\,h.
+  multistable. The membrane model costs 3.5 times the two-way model per epoch, and EP on the
+  soma-gate model 1.9 times backpropagation (about 1.7\,h per run).
   \item Two-way coupling is implemented for feedforward trees and feedforward population
   networks; recurrent cores are not yet supported. Ablations of the dendritic morphology (no
   tree, tree shapes, lesions) are planned.

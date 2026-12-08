@@ -90,8 +90,18 @@ two_way_somagate_ep    4    592   442   51.02   50.66     8.20  NVIDIA A100-SXM4
 two_way_somagate_ep    5    799   649   51.45   50.24     7.93  NVIDIA A100-SXM4-40GB
 two_way_somagate_ep    6    732   582   51.15   50.27     8.14  NVIDIA A100-SXM4-40GB
 two_way_somagate_ep    7    655   505   50.50   50.23     7.97  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep    8   1036   886   51.23   50.85     7.93  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep    9    759   609   50.64   50.46     8.08  NVIDIA A100-SXM4-40GB
 two_way_somagate_ep   10    575   425   51.22   50.77     8.23  NVIDIA A100-SXM4-40GB
 two_way_somagate_ep   11    739   589   50.56   50.51     7.92  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   12    966   816   51.46   50.60     7.92  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   13    606   456   51.07   50.49    13.10  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   14    703   553   50.35   50.43     7.94  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   15    563   413   50.88   49.96    12.89  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   16    866   716   50.90   50.57     7.96  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   17    491   341   50.18   50.51     8.11  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   18    498   348   50.17   49.21     7.95  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   19    778   628   51.34   50.28     7.91  NVIDIA A100-SXM4-40GB
 
 one_way: test accuracy 51.61% [51.42, 51.79], 20 seeds
 
@@ -103,7 +113,7 @@ two_way_membrane: test accuracy 50.01% [49.33, 50.45], 3 seeds
 
 two_way_somagate: test accuracy 50.58% [50.35, 50.81], 20 seeds
 
-two_way_somagate_ep: test accuracy 50.38% [50.13, 50.60], 10 seeds
+two_way_somagate_ep: test accuracy 50.36% [50.17, 50.53], 20 seeds
 
 two_way minus one_way: test accuracy +0.00 pp [-0.26, +0.26], two_way better in 9/20 seeds; best epoch -97 [-168, -28] (95% paired seed bootstrap)
 
@@ -119,8 +129,8 @@ two_way_membrane minus two_way_somagate: test accuracy -0.44 pp [-1.63, +0.45], 
 
 two_way_somagate minus two_way: test accuracy -1.03 pp [-1.33, -0.73], two_way_somagate better in 2/20 seeds; best epoch +365 [+284, +442] (95% paired seed bootstrap)
 
-two_way_somagate_ep minus two_way_somagate: test accuracy -0.11 pp [-0.52, +0.29], two_way_somagate_ep better in 4/10 seeds; best epoch -51 [-143, +45] (95% paired seed bootstrap)
+two_way_somagate_ep minus two_way_somagate: test accuracy -0.22 pp [-0.50, +0.07], two_way_somagate_ep better in 7/20 seeds; best epoch -30 [-123, +73] (95% paired seed bootstrap)
 
-two_way_somagate_ep minus two_way: test accuracy -1.16 pp [-1.44, -0.86], two_way_somagate_ep better in 0/10 seeds; best epoch +321 [+239, +399] (95% paired seed bootstrap)
+two_way_somagate_ep minus two_way: test accuracy -1.25 pp [-1.49, -1.03], two_way_somagate_ep better in 0/20 seeds; best epoch +334 [+268, +401] (95% paired seed bootstrap)
 
-two_way_somagate_ep minus one_way: test accuracy -1.29 pp [-1.51, -1.06], two_way_somagate_ep better in 0/10 seeds; best epoch +208 [+129, +286] (95% paired seed bootstrap)
+two_way_somagate_ep minus one_way: test accuracy -1.25 pp [-1.45, -1.06], two_way_somagate_ep better in 0/20 seeds; best epoch +238 [+176, +304] (95% paired seed bootstrap)

@@ -33,9 +33,8 @@ this repository holds the documents only.
 - Gates inside the energy (Section 1.7): ~/runs/resistive_genergy_01 (1,152 runs, commit
   e74a213), analysed together with the previous sweep; data/analysis_gates_in_energy.txt.
 - CIFAR-10 (Sections 1.8 and 1.10): ~/runs/cifar_primary_01 (one-way, two-way, matched start,
-  soma gate only: 20 seeds each; membrane channels: 3; soma gate only with EP: 10 of
-  20 so far; branch study/resistive-cifar); data/cifar10_runs.csv (one row per run) and
-  data/cifar10_collect.txt (summary and paired differences), refreshed 8 Dec.
+  soma gate only: 20 seeds each; membrane channels: 3; soma gate only with EP: 20; branch study/resistive-cifar); data/cifar10_runs.csv (one row per run) and
+  data/cifar10_collect.txt (summary and paired differences), refreshed 8 Dec. (20 EP seeds).
 - EP on CIFAR-10, first runs and multistability (Section 1.9): ~/runs/cifar_timing_02 (2 runs,
   10 epochs, commit c88583c); data/cifar10_ep_first_runs.txt (losses, timing, diagnostics).
 - Membrane channels, soma-gate control, EP on the passive model (Section 1.10): same run folder;
