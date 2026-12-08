@@ -1,0 +1,17 @@
+\begin{tabular}{llccc}
+\toprule
+Comparison ($a$ vs $b$) & Optimiser & Standard teacher & Resistive teacher & Both \\
+\midrule
+Resistive + BP vs Standard + BP & Adam & 0.97 (143/256; 0.001) & 0.67 (231/256; $2.5\times10^{-36}$) & 0.81 (374/512; $1.3\times10^{-30}$) \\
+ & normalised SGD & 1.02 (130/256; 0.781) & 1.01 (112/256; 0.899) & 1.01 (242/512; 0.731) \\
+ & both & 1.00 (273/512; 0.040) & 0.82 (343/512; $4.9\times10^{-12}$) & \textbf{0.91} (616/1024; $1.5\times10^{-10}$) \\
+\midrule
+Resistive + EP vs Standard + BP & Adam & 1.07 (86/256; $3.5\times10^{-10}$) & 0.77 (173/256; $3.6\times10^{-11}$) & 0.91 (259/512; 0.553) \\
+ & normalised SGD & 1.17 (73/256; $1.5\times10^{-14}$) & 1.08 (102/256; 0.001) & 1.13 (175/512; $5.7\times10^{-15}$) \\
+ & both & 1.12 (159/512; $4.5\times10^{-23}$) & 0.91 (275/512; 0.473) & \textbf{1.01} (434/1024; $4.7\times10^{-12}$) \\
+\midrule
+Resistive + EP vs Resistive + BP & Adam & 1.10 (69/256; $4.6\times10^{-20}$) & 1.15 (58/256; $1.3\times10^{-23}$) & 1.12 (127/512; $3.9\times10^{-41}$) \\
+ & normalised SGD & 1.15 (61/256; $7.5\times10^{-24}$) & 1.08 (97/256; $8.9\times10^{-6}$) & 1.11 (158/512; $7.4\times10^{-26}$) \\
+ & both & 1.13 (130/512; $1.1\times10^{-41}$) & 1.11 (155/512; $3.0\times10^{-20}$) & \textbf{1.12} (285/1024; $3.5\times10^{-59}$) \\
+\bottomrule
+\end{tabular}

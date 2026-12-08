@@ -1,0 +1,11 @@
+date: 2026-12-01T15:22:33-05:00  host: holygpu8a19102.rc.fas.harvard.edu  job: 65312329
+commit: 7f472fe7397ae13ce08193ec48fb4c41221ca5b9
+NVIDIA A100-SXM4-40GB, 610.57.04
+device=cuda threads=4 batch=256
+depth n_soma n_in efficient | fwd one/two ratio | fwd+bwd one/two ratio
+    2     64  256 False     |   1.12   1.39 ms x1.24 |   2.47   3.14 ms x1.27
+    2     64  256 True      |   0.92   1.05 ms x1.14 |   2.17   2.59 ms x1.20
+    4     64  256 False     |   2.09   2.62 ms x1.26 |   4.49   5.79 ms x1.29
+    4     64  256 True      |   1.69   1.95 ms x1.15 |   3.90   4.76 ms x1.22
+    6     32  256 False     |   3.06   3.86 ms x1.26 |   6.49   8.43 ms x1.30
+    6     32  256 True      |   2.47   2.84 ms x1.15 |   5.61   6.90 ms x1.23

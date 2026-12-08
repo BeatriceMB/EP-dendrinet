@@ -1,0 +1,22 @@
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Comparison ($a$ vs $b$) & Optimiser & Standard teacher & Resistive teacher & Both \\
+\midrule
+Resistive vs standard (reference) & Adam & 0.98 (71/128) & 0.62 (114/128) & 0.78 (185/256) \\
+ & nSGD & 1.03 (67/128)$^\dagger$ & 1.03 (56/128)$^\dagger$ & 1.03 (123/256)$^\dagger$ \\
+\quad both with couplings frozen & Adam & 0.96 (83/128) & 0.59 (116/128) & 0.75 (199/256) \\
+ & nSGD & 1.08 (50/128) & 1.13 (40/128) & 1.10 (90/256) \\
+\quad both with couplings' own step size & nSGD & 0.99 (68/128)$^\dagger$ & 0.98 (53/128)$^\dagger$ & 0.98 (121/256)$^\dagger$ \\
+Matched-start resistive vs standard & Adam & 0.88 (94/128) & 0.49 (126/128) & 0.66 (220/256) \\
+ & nSGD & 0.91 (91/128) & 0.84 (86/128) & 0.87 (177/256) \\
+\addlinespace
+Freezing couplings, standard model & Adam & 1.02 (47/128) & 1.09 (43/128) & 1.06 (90/256) \\
+ & nSGD & 0.95 (91/128) & 0.88 (99/128) & 0.92 (190/256) \\
+Freezing couplings, resistive model & Adam & 1.00 (56/128)$^\dagger$ & 1.03 (49/128)$^\dagger$ & 1.02 (105/256) \\
+ & nSGD & 1.00 (70/128)$^\dagger$ & 0.97 (69/128)$^\dagger$ & 0.98 (139/256)$^\dagger$ \\
+Own step size, standard model & nSGD & 1.06 (42/128) & 1.06 (51/128) & 1.06 (93/256) \\
+Own step size, resistive model & nSGD & 1.02 (58/128)$^\dagger$ & 1.01 (59/128)$^\dagger$ & 1.01 (117/256)$^\dagger$ \\
+Matched vs default start, resistive model & Adam & 0.90 (70/128) & 0.79 (108/128) & 0.85 (178/256) \\
+ & nSGD & 0.89 (104/128) & 0.82 (95/128) & 0.85 (199/256) \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,9 @@
+date: 2026-12-01T08:53:06-05:00
+host: holygpu8a11103.rc.fas.harvard.edu
+job: 65238959 task: 0 of 8
+commit: 7f472fe7397ae13ce08193ec48fb4c41221ca5b9
+uncommitted changes: 0
+command: resistive_sweep.py --stage 1 --out /n/home03/bbaldi/runs/resistive_ablation_01 
+python: 3.10.22
+torch: 2.9.1+cu128
+package: /n/home03/bbaldi/code/dendrinet-ablation/src/dendritic_modeling/__init__.py

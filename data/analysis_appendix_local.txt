@@ -1,0 +1,69 @@
+Median score over up to 8 seeds (selected lr in brackets)
+teacher   d  h opt   gates             std_bp             res_bp             res_ep
+one_way   2  0 adam  on          0.0419 [0.1]       0.0369 [0.1]       0.0327 [0.1]
+one_way   2  0 nsgd  on          0.1025 [0.3]       0.0614 [0.1]       0.0682 [0.3]
+one_way   2  1 adam  on         0.0603 [0.03]       0.0589 [0.1]       0.0567 [0.3]
+one_way   2  1 nsgd  on          0.1853 [0.1]       0.1255 [0.3]       0.1288 [0.1]
+one_way   2  2 adam  on          0.0823 [0.1]       0.0792 [0.1]      0.1109 [0.01]
+one_way   2  2 nsgd  on          0.2429 [0.3]      0.1435 [0.03]       0.1484 [0.1]
+one_way   2  3 adam  on         0.1284 [0.03]       0.1138 [0.1]       0.1455 [0.1]
+one_way   2  3 nsgd  on            0.2211 [1]       0.1596 [0.3]       0.1733 [0.1]
+one_way   4  0 adam  on          0.0229 [0.3]       0.0239 [0.1]       0.0234 [0.1]
+one_way   4  0 nsgd  on          0.0884 [0.3]       0.0653 [0.3]       0.0681 [0.3]
+one_way   4  1 adam  on         0.0358 [0.03]      0.0393 [0.03]      0.0395 [0.03]
+one_way   4  1 nsgd  on          0.0907 [0.1]      0.1152 [0.03]         0.1036 [1]
+one_way   4  2 adam  on          0.0597 [0.1]       0.0676 [0.1]       0.0553 [0.1]
+one_way   4  2 nsgd  on          0.1362 [0.3]      0.1085 [0.03]      0.1265 [0.03]
+one_way   4  3 adam  on          0.0813 [0.1]      0.0884 [0.01]       0.1417 [0.3]
+one_way   4  3 nsgd  on          0.1371 [0.1]      0.1477 [0.03]       0.1820 [0.3]
+two_way   2  0 adam  on          0.0240 [0.1]       0.0116 [0.1]       0.0178 [0.3]
+two_way   2  0 nsgd  on            0.1021 [1]       0.0568 [0.1]      0.1100 [0.03]
+two_way   2  1 adam  on         0.0471 [0.03]       0.0373 [0.3]       0.0322 [0.1]
+two_way   2  1 nsgd  on          0.2003 [0.3]       0.1109 [0.1]       0.0935 [0.1]
+two_way   2  2 adam  on          0.0645 [0.3]      0.0510 [0.03]       0.0694 [0.3]
+two_way   2  2 nsgd  on            0.2361 [3]      0.1358 [0.03]       0.1618 [0.1]
+two_way   2  3 adam  on          0.0688 [0.3]       0.0954 [0.3]      0.0786 [0.03]
+two_way   2  3 nsgd  on          0.2525 [0.1]      0.1330 [0.03]      0.1570 [0.03]
+two_way   4  0 adam  on          0.0083 [0.1]       0.0068 [0.3]       0.0117 [0.1]
+two_way   4  0 nsgd  on          0.0784 [0.3]       0.0505 [0.3]       0.0542 [0.3]
+two_way   4  1 adam  on         0.0263 [0.01]       0.0238 [0.1]       0.0275 [0.1]
+two_way   4  1 nsgd  on          0.0920 [0.1]       0.0814 [0.1]         0.0887 [1]
+two_way   4  2 adam  on         0.0364 [0.03]       0.0294 [0.1]       0.0371 [0.3]
+two_way   4  2 nsgd  on          0.1189 [0.1]       0.1259 [0.1]       0.1012 [0.3]
+two_way   4  3 adam  on          0.0451 [0.1]       0.0931 [0.1]      0.0533 [0.03]
+two_way   4  3 nsgd  on            0.1777 [3]       0.1017 [0.1]       0.1757 [0.3]
+
+Main comparisons, pooled: a wins/n, geometric-mean ratio a/b, Wilcoxon p
+
+res_bp vs std_bp
+  gates=all opt=adam teacher=one_way  39/64  x0.97  p=0.33
+  gates=all opt=adam teacher=two_way  38/64  x0.87  p=0.57
+  gates=all opt=adam teacher=all      77/128 x0.92  p=0.24
+  gates=all opt=nsgd teacher=one_way  48/64  x0.77  p=1.1e-06
+  gates=all opt=nsgd teacher=two_way  50/64  x0.66  p=5.5e-09
+  gates=all opt=nsgd teacher=all      98/128 x0.71  p=2.7e-14
+  gates=all opt=all  teacher=one_way  87/128 x0.86  p=6.5e-06
+  gates=all opt=all  teacher=two_way  88/128 x0.76  p=3.3e-07
+  gates=all opt=all  teacher=all     175/256 x0.81  p=1.1e-11
+
+res_ep vs std_bp
+  gates=all opt=adam teacher=one_way  29/64  x1.13  p=0.041
+  gates=all opt=adam teacher=two_way  36/64  x1.02  p=0.65
+  gates=all opt=adam teacher=all      65/128 x1.07  p=0.23
+  gates=all opt=nsgd teacher=one_way  45/64  x0.89  p=0.0038
+  gates=all opt=nsgd teacher=two_way  46/64  x0.78  p=4.4e-05
+  gates=all opt=nsgd teacher=all      91/128 x0.83  p=9.4e-07
+  gates=all opt=all  teacher=one_way  74/128 x1.00  p=0.3
+  gates=all opt=all  teacher=two_way  82/128 x0.89  p=0.00044
+  gates=all opt=all  teacher=all     156/256 x0.94  p=0.0013
+
+Ladder: where EP's gap to backprop comes from (pooled over teachers)
+
+res_ep vs res_bp  [total: finite-nudge EP vs backprop]
+  gates=all opt=adam  55/128 x1.17  p=0.03
+  gates=all opt=nsgd  45/128 x1.16  p=8.4e-05
+  gates=all opt=all  100/256 x1.16  p=1.1e-05
+  hidden=0             23/64  x1.25  p=0.00027
+  hidden=1             35/64  x1.05  p=0.36
+  hidden=2             23/64  x1.20  p=0.017
+  hidden=3             19/64  x1.17  p=0.00027

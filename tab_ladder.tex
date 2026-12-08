@@ -1,0 +1,30 @@
+\begin{tabular}{llllrrr}
+\toprule
+Step & $a$ vs $b$ & Gates & Optimiser & $a$ wins & Ratio & $p$ \\
+\midrule
+gates (EP within trees) & \texttt{res\_ep\_exact} vs \texttt{res\_bp} & off & Adam & 88/192 & 1.00 & 0.887 \\
+ &  & off & normalised SGD & 89/192 & 1.00 & 0.254 \\
+ &  & on & Adam & 91/192 & 0.99 & 0.337 \\
+ &  & on & normalised SGD & 86/192 & 1.02 & 0.059 \\
+\midrule
+scalar broadcast between neurons & \texttt{res\_ep\_limit} vs \texttt{res\_ep\_exact} & off & Adam & 41/192 & 1.15 & $6.6\times10^{-19}$ \\
+ &  & off & normalised SGD & 62/192 & 1.09 & $1.6\times10^{-10}$ \\
+ &  & on & Adam & 29/192 & 1.18 & $3.6\times10^{-26}$ \\
+ &  & on & normalised SGD & 55/192 & 1.16 & $7.6\times10^{-15}$ \\
+\midrule
+finite nudge in float32 & \texttt{res\_ep} vs \texttt{res\_ep\_limit} & off & Adam & 70/256 & 1.17 & $3.5\times10^{-17}$ \\
+ &  & off & normalised SGD & 93/256 & 1.25 & $7.8\times10^{-10}$ \\
+ &  & on & Adam & 92/256 & 1.05 & $7.3\times10^{-5}$ \\
+ &  & on & normalised SGD & 118/256 & 1.01 & 0.485 \\
+\midrule
+total: closed-form EP vs backprop & \texttt{res\_ep\_limit} vs \texttt{res\_bp} & off & Adam & 68/256 & 1.11 & $2.2\times10^{-20}$ \\
+ &  & off & normalised SGD & 87/256 & 1.07 & $6.4\times10^{-10}$ \\
+ &  & on & Adam & 59/256 & 1.14 & $3.4\times10^{-22}$ \\
+ &  & on & normalised SGD & 71/256 & 1.16 & $1.3\times10^{-17}$ \\
+\midrule
+total: finite-nudge EP vs backprop & \texttt{res\_ep} vs \texttt{res\_bp} & off & Adam & 40/256 & 1.30 & $1.4\times10^{-30}$ \\
+ &  & off & normalised SGD & 72/256 & 1.34 & $2.1\times10^{-20}$ \\
+ &  & on & Adam & 36/256 & 1.19 & $6.0\times10^{-32}$ \\
+ &  & on & normalised SGD & 73/256 & 1.17 & $1.6\times10^{-18}$ \\
+\bottomrule
+\end{tabular}

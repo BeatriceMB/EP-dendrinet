@@ -1,0 +1,232 @@
+Median score over up to 16 seeds (selected lr in brackets)
+teacher   d  h opt   gates             std_bp             res_bp             res_ep       res_ep_limit       res_ep_exact
+one_way   2  0 adam  off         0.0474 [0.3]       0.0360 [0.1]       0.0369 [0.3]       0.0357 [0.1]                   
+one_way   2  0 adam  on          0.0486 [0.1]       0.0309 [0.1]       0.0343 [0.3]       0.0363 [0.3]                   
+one_way   2  0 nsgd  off         0.0846 [0.3]         0.0564 [1]         0.0568 [1]         0.0569 [1]                   
+one_way   2  0 nsgd  on            0.0646 [1]       0.0567 [0.3]         0.0578 [1]         0.0552 [1]                   
+one_way   2  1 adam  off         0.0491 [0.1]       0.0422 [0.3]       0.0460 [0.1]       0.0460 [0.3]       0.0438 [0.3]
+one_way   2  1 adam  on          0.0448 [0.3]       0.0426 [0.3]       0.0509 [0.1]       0.0470 [0.1]       0.0463 [0.1]
+one_way   2  1 nsgd  off           0.0721 [3]         0.0660 [3]         0.0652 [1]         0.0686 [1]         0.0699 [3]
+one_way   2  1 nsgd  on            0.0645 [3]         0.0658 [3]       0.0790 [0.3]         0.0808 [3]         0.0652 [3]
+one_way   2  2 adam  off         0.0669 [0.1]       0.0653 [0.1]       0.0768 [0.1]       0.0762 [0.3]       0.0650 [0.1]
+one_way   2  2 adam  on          0.0720 [0.1]       0.0654 [0.1]       0.0813 [0.1]       0.0794 [0.1]       0.0675 [0.1]
+one_way   2  2 nsgd  off           0.1043 [3]         0.0936 [3]         0.1109 [1]       0.1065 [0.3]         0.0904 [3]
+one_way   2  2 nsgd  on            0.0993 [3]         0.0891 [3]         0.1104 [1]         0.1106 [1]         0.0935 [3]
+one_way   2  3 adam  off         0.0920 [0.1]      0.0807 [0.03]       0.0993 [0.1]       0.1010 [0.1]       0.0799 [0.1]
+one_way   2  3 adam  on          0.0951 [0.1]       0.0807 [0.1]       0.1113 [0.1]       0.1082 [0.1]       0.0889 [0.1]
+one_way   2  3 nsgd  off           0.1187 [3]         0.1115 [1]         0.1402 [1]         0.1365 [1]       0.1145 [0.3]
+one_way   2  3 nsgd  on            0.1222 [3]         0.1089 [3]         0.1422 [1]         0.1418 [1]         0.1090 [3]
+one_way   4  0 adam  off         0.0256 [0.3]       0.0238 [0.3]       0.0256 [0.1]       0.0241 [0.3]                   
+one_way   4  0 adam  on          0.0205 [0.3]       0.0167 [0.3]       0.0180 [0.3]       0.0172 [0.3]                   
+one_way   4  0 nsgd  off           0.0488 [3]         0.0519 [3]         0.0500 [3]         0.0521 [3]                   
+one_way   4  0 nsgd  on            0.0481 [3]         0.0359 [3]         0.0388 [3]         0.0384 [3]                   
+one_way   4  1 adam  off         0.0184 [0.1]       0.0216 [0.1]       0.0222 [0.3]       0.0218 [0.1]       0.0230 [0.3]
+one_way   4  1 adam  on          0.0293 [0.3]       0.0322 [0.3]       0.0327 [0.3]       0.0316 [0.1]       0.0297 [0.1]
+one_way   4  1 nsgd  off           0.0321 [3]       0.0420 [0.3]         0.0427 [3]         0.0353 [3]         0.0436 [1]
+one_way   4  1 nsgd  on            0.0483 [3]         0.0630 [3]         0.0520 [3]         0.0619 [1]         0.0672 [3]
+one_way   4  2 adam  off        0.0226 [0.03]       0.0238 [0.1]       0.0332 [0.3]       0.0266 [0.3]       0.0231 [0.1]
+one_way   4  2 adam  on          0.0356 [0.1]       0.0449 [0.3]       0.0467 [0.3]       0.0487 [0.3]       0.0391 [0.1]
+one_way   4  2 nsgd  off           0.0305 [3]         0.0417 [3]      0.0594 [0.03]         0.0472 [3]         0.0415 [3]
+one_way   4  2 nsgd  on            0.0491 [3]         0.0671 [3]         0.0796 [3]         0.0814 [3]         0.0704 [3]
+one_way   4  3 adam  off         0.0296 [0.1]       0.0303 [0.1]       0.0587 [0.1]       0.0424 [0.1]       0.0314 [0.1]
+one_way   4  3 adam  on          0.0549 [0.1]       0.0585 [0.1]       0.0758 [0.1]       0.0728 [0.1]       0.0628 [0.1]
+one_way   4  3 nsgd  off           0.0394 [3]         0.0549 [3]         0.1481 [3]         0.0675 [1]         0.0515 [3]
+one_way   4  3 nsgd  on            0.0581 [3]         0.0842 [3]         0.1131 [3]         0.1124 [3]         0.0862 [3]
+two_way   2  0 adam  off         0.0206 [0.3]       0.0093 [0.1]       0.0085 [0.3]       0.0087 [0.1]                   
+two_way   2  0 adam  on          0.0220 [0.3]       0.0062 [0.3]       0.0069 [0.3]       0.0076 [0.3]                   
+two_way   2  0 nsgd  off           0.0814 [1]       0.0491 [0.3]       0.0469 [0.3]       0.0486 [0.3]                   
+two_way   2  0 nsgd  on            0.0763 [1]       0.0363 [0.3]       0.0388 [0.3]       0.0411 [0.3]                   
+two_way   2  1 adam  off         0.0257 [0.3]       0.0205 [0.3]       0.0219 [0.3]       0.0223 [0.3]       0.0211 [0.3]
+two_way   2  1 adam  on          0.0256 [0.3]       0.0205 [0.3]       0.0230 [0.3]       0.0240 [0.3]       0.0223 [0.1]
+two_way   2  1 nsgd  off           0.0621 [3]         0.0570 [1]       0.0618 [0.3]         0.0519 [1]         0.0582 [1]
+two_way   2  1 nsgd  on            0.0551 [3]         0.0684 [1]         0.0668 [1]       0.0730 [0.3]       0.0694 [0.3]
+two_way   2  2 adam  off         0.0412 [0.1]       0.0303 [0.1]       0.0406 [0.1]       0.0387 [0.1]       0.0308 [0.1]
+two_way   2  2 adam  on          0.0442 [0.1]       0.0311 [0.1]       0.0425 [0.1]       0.0387 [0.1]       0.0310 [0.1]
+two_way   2  2 nsgd  off           0.0882 [3]       0.0740 [0.1]       0.0963 [0.1]       0.0892 [0.3]       0.0763 [0.1]
+two_way   2  2 nsgd  on            0.0887 [3]         0.0814 [1]       0.1007 [0.1]       0.0888 [0.3]       0.0846 [0.3]
+two_way   2  3 adam  off         0.0553 [0.1]       0.0432 [0.1]       0.0652 [0.3]       0.0548 [0.1]       0.0402 [0.1]
+two_way   2  3 adam  on          0.0570 [0.1]       0.0449 [0.1]       0.0583 [0.1]       0.0557 [0.1]       0.0454 [0.1]
+two_way   2  3 nsgd  off           0.0983 [3]       0.0858 [0.1]      0.1401 [0.03]       0.1105 [0.1]       0.0879 [0.1]
+two_way   2  3 nsgd  on            0.1062 [3]       0.0917 [0.3]         0.1204 [1]         0.1289 [3]       0.1002 [0.1]
+two_way   4  0 adam  off         0.0116 [0.3]       0.0062 [0.1]       0.0083 [0.1]       0.0065 [0.1]                   
+two_way   4  0 adam  on          0.0087 [0.3]       0.0043 [0.3]       0.0062 [0.1]       0.0045 [0.3]                   
+two_way   4  0 nsgd  off           0.0327 [3]         0.0351 [3]         0.0332 [3]         0.0337 [3]                   
+two_way   4  0 nsgd  on            0.0384 [3]         0.0239 [3]         0.0257 [3]         0.0240 [3]                   
+two_way   4  1 adam  off         0.0109 [0.1]       0.0090 [0.1]       0.0115 [0.3]       0.0098 [0.3]       0.0088 [0.1]
+two_way   4  1 adam  on          0.0144 [0.3]       0.0129 [0.1]       0.0171 [0.3]       0.0155 [0.3]       0.0133 [0.1]
+two_way   4  1 nsgd  off           0.0242 [3]       0.0272 [0.3]         0.0305 [3]         0.0243 [3]       0.0296 [0.3]
+two_way   4  1 nsgd  on            0.0320 [3]         0.0482 [3]         0.0417 [3]         0.0402 [3]         0.0462 [3]
+two_way   4  2 adam  off         0.0124 [0.1]       0.0123 [0.1]       0.0178 [0.1]       0.0129 [0.1]       0.0115 [0.1]
+two_way   4  2 adam  on          0.0273 [0.3]       0.0200 [0.1]       0.0264 [0.1]       0.0266 [0.1]       0.0217 [0.1]
+two_way   4  2 nsgd  off           0.0220 [3]         0.0293 [3]         0.0622 [3]         0.0294 [3]         0.0284 [3]
+two_way   4  2 nsgd  on            0.0356 [3]         0.0515 [3]         0.0606 [3]         0.0558 [3]         0.0536 [3]
+two_way   4  3 adam  off         0.0197 [0.1]       0.0181 [0.1]       0.0344 [0.1]       0.0189 [0.1]       0.0179 [0.1]
+two_way   4  3 adam  on         0.0313 [0.03]       0.0289 [0.1]       0.0394 [0.1]       0.0384 [0.1]       0.0301 [0.1]
+two_way   4  3 nsgd  off           0.0280 [3]       0.0370 [0.3]         0.1294 [3]         0.0370 [3]         0.0354 [3]
+two_way   4  3 nsgd  on            0.0382 [3]         0.0719 [1]         0.0801 [3]         0.0683 [3]         0.0601 [3]
+
+Main comparisons, pooled: a wins/n, geometric-mean ratio a/b, Wilcoxon p
+
+res_bp vs std_bp
+  gates=off opt=adam teacher=one_way  72/128 x0.97  p=0.016
+  gates=off opt=adam teacher=two_way 117/128 x0.73  p=3.3e-20
+  gates=off opt=adam teacher=all     189/256 x0.84  p=2.3e-17
+  gates=off opt=nsgd teacher=one_way  63/128 x1.01  p=0.26
+  gates=off opt=nsgd teacher=two_way  56/128 x0.98  p=0.32
+  gates=off opt=nsgd teacher=all     119/256 x1.00  p=0.11
+  gates=off opt=all  teacher=one_way 135/256 x0.99  p=0.078
+  gates=off opt=all  teacher=two_way 173/256 x0.85  p=6.9e-10
+  gates=off opt=all  teacher=all     308/512 x0.92  p=2.9e-08
+  gates=on  opt=adam teacher=one_way  71/128 x0.98  p=0.024
+  gates=on  opt=adam teacher=two_way 114/128 x0.62  p=2.7e-18
+  gates=on  opt=adam teacher=all     185/256 x0.78  p=2e-15
+  gates=on  opt=nsgd teacher=one_way  67/128 x1.03  p=0.44
+  gates=on  opt=nsgd teacher=two_way  56/128 x1.03  p=0.34
+  gates=on  opt=nsgd teacher=all     123/256 x1.03  p=0.17
+  gates=on  opt=all  teacher=one_way 138/256 x1.00  p=0.31
+  gates=on  opt=all  teacher=two_way 170/256 x0.80  p=0.00046
+  gates=on  opt=all  teacher=all     308/512 x0.90  p=0.0009
+  gates=all opt=adam teacher=one_way 143/256 x0.97  p=0.0011
+  gates=all opt=adam teacher=two_way 231/256 x0.67  p=2.5e-36
+  gates=all opt=adam teacher=all     374/512 x0.81  p=1.3e-30
+  gates=all opt=nsgd teacher=one_way 130/256 x1.02  p=0.78
+  gates=all opt=nsgd teacher=two_way 112/256 x1.01  p=0.9
+  gates=all opt=nsgd teacher=all     242/512 x1.01  p=0.73
+  gates=all opt=all  teacher=one_way 273/512 x1.00  p=0.04
+  gates=all opt=all  teacher=two_way 343/512 x0.82  p=4.9e-12
+  gates=all opt=all  teacher=all     616/1024 x0.91  p=1.5e-10
+
+res_ep_limit vs std_bp
+  gates=off opt=adam teacher=one_way  46/128 x1.07  p=0.00022
+  gates=off opt=adam teacher=two_way  89/128 x0.81  p=5.3e-08
+  gates=off opt=adam teacher=all     135/256 x0.93  p=0.67
+  gates=off opt=nsgd teacher=one_way  42/128 x1.12  p=4.9e-05
+  gates=off opt=nsgd teacher=two_way  56/128 x1.02  p=0.44
+  gates=off opt=nsgd teacher=all      98/256 x1.07  p=0.00038
+  gates=off opt=all  teacher=one_way  88/256 x1.10  p=2.3e-08
+  gates=off opt=all  teacher=two_way 145/256 x0.91  p=0.031
+  gates=off opt=all  teacher=all     233/512 x1.00  p=0.0033
+  gates=on  opt=adam teacher=one_way  40/128 x1.08  p=3.8e-07
+  gates=on  opt=adam teacher=two_way  84/128 x0.74  p=3e-05
+  gates=on  opt=adam teacher=all     124/256 x0.89  p=0.24
+  gates=on  opt=nsgd teacher=one_way  31/128 x1.23  p=2.1e-11
+  gates=on  opt=nsgd teacher=two_way  46/128 x1.14  p=0.00014
+  gates=on  opt=nsgd teacher=all      77/256 x1.19  p=1.5e-13
+  gates=on  opt=all  teacher=one_way  71/256 x1.15  p=8.8e-17
+  gates=on  opt=all  teacher=two_way 130/256 x0.92  p=0.31
+  gates=on  opt=all  teacher=all     201/512 x1.03  p=1.9e-11
+  gates=all opt=adam teacher=one_way  86/256 x1.07  p=3.5e-10
+  gates=all opt=adam teacher=two_way 173/256 x0.77  p=3.6e-11
+  gates=all opt=adam teacher=all     259/512 x0.91  p=0.55
+  gates=all opt=nsgd teacher=one_way  73/256 x1.17  p=1.5e-14
+  gates=all opt=nsgd teacher=two_way 102/256 x1.08  p=0.0011
+  gates=all opt=nsgd teacher=all     175/512 x1.13  p=5.7e-15
+  gates=all opt=all  teacher=one_way 159/512 x1.12  p=4.5e-23
+  gates=all opt=all  teacher=two_way 275/512 x0.91  p=0.47
+  gates=all opt=all  teacher=all     434/1024 x1.01  p=4.7e-12
+
+res_ep vs std_bp
+  gates=off opt=adam teacher=one_way  36/128 x1.23  p=1.8e-08
+  gates=off opt=adam teacher=two_way  61/128 x0.97  p=0.56
+  gates=off opt=adam teacher=all      97/256 x1.09  p=1.4e-06
+  gates=off opt=nsgd teacher=one_way  45/128 x1.29  p=1.2e-05
+  gates=off opt=nsgd teacher=two_way  43/128 x1.39  p=1.9e-06
+  gates=off opt=nsgd teacher=all      88/256 x1.34  p=7.2e-11
+  gates=off opt=all  teacher=one_way  81/256 x1.26  p=6.8e-12
+  gates=off opt=all  teacher=two_way 104/256 x1.16  p=2.2e-05
+  gates=off opt=all  teacher=all     185/512 x1.21  p=1.1e-15
+  gates=on  opt=adam teacher=one_way  36/128 x1.10  p=1.5e-08
+  gates=on  opt=adam teacher=two_way  78/128 x0.79  p=0.017
+  gates=on  opt=adam teacher=all     114/256 x0.93  p=0.0034
+  gates=on  opt=nsgd teacher=one_way  35/128 x1.22  p=7.4e-10
+  gates=on  opt=nsgd teacher=two_way  47/128 x1.17  p=4.2e-05
+  gates=on  opt=nsgd teacher=all      82/256 x1.20  p=4.8e-13
+  gates=on  opt=all  teacher=one_way  71/256 x1.16  p=2.7e-16
+  gates=on  opt=all  teacher=two_way 125/256 x0.96  p=0.049
+  gates=on  opt=all  teacher=all     196/512 x1.06  p=2e-13
+  gates=all opt=adam teacher=one_way  72/256 x1.16  p=1e-15
+  gates=all opt=adam teacher=two_way 139/256 x0.88  p=0.19
+  gates=all opt=adam teacher=all     211/512 x1.01  p=3.7e-08
+  gates=all opt=nsgd teacher=one_way  80/256 x1.26  p=9.4e-14
+  gates=all opt=nsgd teacher=two_way  90/256 x1.27  p=4.2e-10
+  gates=all opt=nsgd teacher=all     170/512 x1.27  p=3.7e-22
+  gates=all opt=all  teacher=one_way 152/512 x1.21  p=2.1e-26
+  gates=all opt=all  teacher=two_way 229/512 x1.06  p=1.2e-05
+  gates=all opt=all  teacher=all     381/1024 x1.13  p=1.9e-27
+
+Ladder: where EP's gap to backprop comes from (pooled over teachers)
+
+res_ep_exact vs res_bp  [gates (EP within trees)]
+  gates=off opt=adam  88/192 x1.00  p=0.89
+  gates=off opt=nsgd  89/192 x1.00  p=0.25
+  gates=off opt=all  177/384 x1.00  p=0.47
+  gates=on  opt=adam  91/192 x0.99  p=0.34
+  gates=on  opt=nsgd  86/192 x1.02  p=0.059
+  gates=on  opt=all  177/384 x1.01  p=0.035
+  gates=all opt=adam 179/384 x1.00  p=0.61
+  gates=all opt=nsgd 175/384 x1.01  p=0.029
+  gates=all opt=all  354/768 x1.00  p=0.045
+  hidden=0                -
+  hidden=1            105/256 x1.02  p=0.0024
+  hidden=2            120/256 x0.99  p=0.55
+  hidden=3            129/256 x1.00  p=0.77
+
+res_ep_limit vs res_ep_exact  [scalar broadcast between neurons]
+  gates=off opt=adam  41/192 x1.15  p=6.6e-19
+  gates=off opt=nsgd  62/192 x1.09  p=1.6e-10
+  gates=off opt=all  103/384 x1.12  p=1.1e-24
+  gates=on  opt=adam  29/192 x1.18  p=3.6e-26
+  gates=on  opt=nsgd  55/192 x1.16  p=7.6e-15
+  gates=on  opt=all   84/384 x1.17  p=2.3e-34
+  gates=all opt=adam  70/384 x1.16  p=9.2e-44
+  gates=all opt=nsgd 117/384 x1.12  p=7.9e-24
+  gates=all opt=all  187/768 x1.14  p=1.6e-57
+  hidden=0                -
+  hidden=1            115/256 x1.03  p=0.25
+  hidden=2             48/256 x1.16  p=1.2e-26
+  hidden=3             24/256 x1.24  p=1.9e-39
+
+res_ep vs res_ep_limit  [finite nudge in float32]
+  gates=off opt=adam  70/256 x1.17  p=3.5e-17
+  gates=off opt=nsgd  93/256 x1.25  p=7.8e-10
+  gates=off opt=all  163/512 x1.21  p=1.1e-20
+  gates=on  opt=adam  92/256 x1.05  p=7.3e-05
+  gates=on  opt=nsgd 118/256 x1.01  p=0.49
+  gates=on  opt=all  210/512 x1.03  p=0.0061
+  gates=all opt=adam 162/512 x1.11  p=4.5e-19
+  gates=all opt=nsgd 211/512 x1.12  p=5.2e-07
+  gates=all opt=all  373/1024 x1.12  p=2.3e-18
+  hidden=0            113/256 x1.03  p=0.67
+  hidden=1            108/256 x1.04  p=0.042
+  hidden=2             83/256 x1.15  p=1e-09
+  hidden=3             69/256 x1.26  p=2.3e-15
+
+res_ep_limit vs res_bp  [total: closed-form EP vs backprop]
+  gates=off opt=adam  68/256 x1.11  p=2.2e-20
+  gates=off opt=nsgd  87/256 x1.07  p=6.4e-10
+  gates=off opt=all  155/512 x1.09  p=3.7e-25
+  gates=on  opt=adam  59/256 x1.14  p=3.4e-22
+  gates=on  opt=nsgd  71/256 x1.16  p=1.3e-17
+  gates=on  opt=all  130/512 x1.15  p=1.2e-35
+  gates=all opt=adam 127/512 x1.12  p=3.9e-41
+  gates=all opt=nsgd 158/512 x1.11  p=7.4e-26
+  gates=all opt=all  285/1024 x1.12  p=3.5e-59
+  hidden=0            103/256 x1.04  p=0.0008
+  hidden=1            103/256 x1.06  p=0.012
+  hidden=2             53/256 x1.15  p=3.1e-24
+  hidden=3             26/256 x1.24  p=5e-37
+
+res_ep vs res_bp  [total: finite-nudge EP vs backprop]
+  gates=off opt=adam  40/256 x1.30  p=1.4e-30
+  gates=off opt=nsgd  72/256 x1.34  p=2.1e-20
+  gates=off opt=all  112/512 x1.32  p=5.5e-45
+  gates=on  opt=adam  36/256 x1.19  p=6e-32
+  gates=on  opt=nsgd  73/256 x1.17  p=1.6e-18
+  gates=on  opt=all  109/512 x1.18  p=4.1e-43
+  gates=all opt=adam  76/512 x1.25  p=7.5e-61
+  gates=all opt=nsgd 145/512 x1.25  p=2.2e-37
+  gates=all opt=all  221/1024 x1.25  p=1.8e-86
+  hidden=0             94/256 x1.07  p=0.008
+  hidden=1             95/256 x1.10  p=1.7e-05
+  hidden=2             25/256 x1.32  p=2.3e-36
+  hidden=3              7/256 x1.56  p=8.7e-43

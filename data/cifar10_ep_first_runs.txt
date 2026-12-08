@@ -1,0 +1,31 @@
+CIFAR-10, gates inside the energy: first runs (Section 1.9)
+Runs: ~/runs/cifar_timing_02, seed 0, 10 epochs, NVIDIA A100-SXM4-40GB,
+branch study/resistive-cifar commit f9ad31b (library: two-way-population-network 9580dde).
+  cifar_primary_shunting_two_way_genergy     backprop (implicit differentiation)  667 s in all
+  cifar_primary_shunting_two_way_genergy_ep  EP, beta 0.01, nudged phases float64 1054 s in all
+Two-way (gates outside) reference: 2.8 s/epoch median (~/runs/cifar_primary_01).
+
+Validation loss by epoch
+  epoch     1      2      3      4      5      6      7      8      9      10
+  backprop 2.0512 1.8931 1.8193 1.7875 1.7021 1.6570 1.6247 1.6215 1.5992 1.5934
+  EP       2.0508 1.9004 1.8258 1.7705 1.6959 1.6653 1.6306 1.6079 1.6014 1.5951
+
+Newton steps on 2048 test images (epoch-10 backprop checkpoint, from c/a, tolerance 1e-5):
+  median 22, 12.3% not converged in 50 (before training: 4 steps, all converged).
+Different starts (0, 1, random vs c/a), 256 images, float64 to 1e-10:
+  different minimum in 206 / 145 / 131 of 256 samples; soma output difference up to 0.96.
+
+Diagnostics on 512 test images (kappa = 0.385 g m^2 / a)
+                                      start        backprop e10            EP e10
+  gate slope m (5th/50th/95th)        1.5          2.3-2.6/3.6-4.1/5.8-8.1 2.3-2.6/3.8-4.3/5.8-8.0
+  coupling g (dendrite / next to soma)10.04/16.33  9.8-10.9/16.0-16.9      9.8-10.8/16.0-16.9
+  kappa 5/50/95th percentile          0.20/0.31/0.53 0.71/2.07/6.23        0.71/2.13/6.16
+  compartments with kappa > 1         0.3%         82.9%                   83.4%
+  compartments with E_k'' < 0         0            <=0.07%                 <=0.11%
+  Hessian not positive definite       0            9.4% of samples         9.0%
+  free phase not converged (50 steps) 0            12.3%                   11.9%
+  +-beta departure from linear prediction (beta 0.01 and 0.001):
+    converged samples                 0            0.0%                    0.4%
+    unconverged samples               -            27.0%                   36.1%
+  EP vs float64 implicit gradient at the epoch-10 checkpoint: median relative difference 10%,
+  worst 59%, same at beta 0.01 and 0.001.

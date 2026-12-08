@@ -1,0 +1,127 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{1E3A5F}
+\definecolor{slate}{HTML}{475569}
+\definecolor{tint}{HTML}{F1F5F9}
+\definecolor{rulegray}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=navy
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\begin{document}
+
+{\Large\bfseries\color{navy} Dendritic Gates, Biophysical Plausibility, and Energy-Derived Nonlinearities in Equilibrium Propagation}
+
+\vspace{0.2em}
+{\small\color{slate} Group Research Note \quad|\quad DendriNet \& Resistive Equilibrium Propagation}
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+\section{Overview: Passive vs.\ Active Dendritic Nonlinearities}
+
+In DendriNet, dendritic computation separates into two distinct layers of nonlinearity. Understanding the boundary between them clarifies why Equilibrium Propagation (EP) is exact on a passive resistive tree, where approximation error enters when gates are added, and how energy-derived active channels resolve the tension between exactness and biological realism:
+
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Passive dendritic nonlinearities (conductance-based shunting):} Synaptic inputs $x$ enter the denominator of each compartment's steady-state voltage ($V_n = (E_n + C_n)/(L + E_n + I_n + G_n)$), producing divisive, sublinear saturation. With two-way axial coupling, the effective coupling $g_k^{\mathrm{eff}} = g_k h_k / (g_k + h_k)$ also varies nonlinearly with input drive. Crucially, for fixed inputs the circuit remains \emph{linear in the voltages $V$}, so its steady state minimizes a quadratic dissipated-power functional and within-tree EP is mathematically exact.
+    \item \textbf{Active dendritic nonlinearities (transmission gates / reactivations):} DendriNet applies a post-voltage nonlinearity $r_k(V_k)$—such as the endpoint-normalized $\tanh$ gate $r_k(V_k) = \frac{1}{2}(\tanh(m_k(V_k - b_k)) + 1)$ or the Poirazi nonlinearity—before passing branch output upstream. This makes the circuit \emph{nonlinear in voltage $V$ itself}, modeling voltage-gated dendritic channels ($\mathrm{Na}^+$, $\mathrm{Ca}^{2+}$, NMDA).
+\end{itemize}
+
+\section{Why Not Drop Gates? (Neurobiological Rationale)}
+
+Turning dendritic gates off (\texttt{reactivate: false}) leaves a purely passive resistive tree with exact within-tree EP and a single-pass Hines/Rall solve, but it drops CIFAR-10 accuracy by $5.87$ percentage points ($45.74\%$ vs.\ $51.61\%$). Beyond performance, setting aside the gate-free baseline is motivated directly by dendritic neurobiology:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Passive cables only compute sublinearly:} Conductance shunting averages and attenuates inputs. Real pyramidal dendrites rely on voltage-gated $\mathrm{Na}^+$, $\mathrm{Ca}^{2+}$, and NMDA channels for supralinear summation and coincidence detection of clustered synapses.
+    \item \textbf{Loss of compartmentalized subunit processing:} Active branch thresholds turn individual dendritic segments into semi-independent computational subunits. Removing active gates collapses the tree back into a single linear-in-voltage resistor network, forfeiting the local feature detection that motivates dendritic morphology.
+    \item \textbf{Absence of regenerative spikes and plateau potentials:} Active conductances generate local dendritic spikes and plateau potentials that gate distal inputs; a passive cable restricts signaling to graded, electrotonically decaying subthreshold spread.
+    \item \textbf{Avoiding a straw-man test of plausibility:} Passive cable reciprocity is guaranteed automatically by Ohm's law. Confronting active nonlinearities tests whether energy-based credit assignment holds in realistic models of cortical computation rather than only in a passive limit.
+\end{enumerate}
+
+\section{The Role of the Soma Gate}
+
+Unlike internal dendritic branch gates, the soma's output nonlinearity $r_{\mathrm{soma}}(V_{\mathrm{soma}})$ maps somatic voltage to outgoing neuronal activity and \textbf{stays outside the tree energy across all variants}. Because the soma is the root of the tree and has no parent, $r_{\mathrm{soma}}$ is never part of a bidirectional coupling loop:
+
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{No EP bias or multistability:} In EP, the somatic error simply scales the injected somatic nudge current by the local slope $r'_{\mathrm{soma}}(V_{\mathrm{soma}})$. Steepening $r_{\mathrm{soma}}$ cannot create non-convex loops or basin jumps inside the tree.
+    \item \textbf{Biophysical correspondence:} Dendritic gates model distributed voltage-gated channels along branches, whereas the soma gate corresponds to spike initiation at the axon initial segment (AIS)—a genuinely unidirectional output stage to downstream neurons.
+\end{itemize}
+
+\section{Current Gate Placements: Exactness vs.\ Plausibility}
+
+Keeping active dendritic nonlinearities creates a trade-off depending on where and how they enter the circuit:
+
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Gates outside (current two-way DendriNet):} The gate sits on the directed child-to-parent link ($V_k \mapsto r_k(V_k)$) outside any energy function. This is fast (single-pass Hines/Rall solve), unique, and achieves $51.61\%$ on CIFAR-10, while passive axial current still obeys Ohm's law. However, because nothing pulls back through the gate, Jacobian symmetry breaks slightly, leaving an approximate EP gradient ($\sim 9\%$ error gap vs.\ backpropagation on synthetic benchmarks).
+    \item \textbf{Gates inside (\texttt{gate\_placement: energy}):} Placing the gate inside the axial coupling energy, $\frac{1}{2} g_k (V_{\mathrm{parent}(k)} - r_k(V_k))^2$, restores exact within-tree EP (cosine $1.00000000$ in float64; $0.99$ error ratio vs.\ backpropagation on synthetic benchmarks) and mimics dendritic plateau switching. However, two caveats follow:
+    \begin{enumerate}[leftmargin=1.5em]
+        \item \emph{Biophysical caveat:} Stationarity adds a backward current $-g_k r'_k(V_k)(V_p - r_k(V_k))$ onto the child. Unlike passive axial resistance, real ion channels do not automatically pull a child branch backward in proportion to the exact derivative of their own activation curve—this is an energy-model construction rather than passive physics.
+        \item \emph{Multistability caveat:} On CIFAR-10, training steepens gate slopes from $m = 1.5$ to $m \approx 4$ (95th percentile $5.8\text{–}8.1$), pushing $\kappa = 0.385 g m^2 / a > 1$ in $83\%$ of compartments and creating multiple minima (bistable switches) and slower Newton convergence.
+    \end{enumerate}
+\end{itemize}
+
+\section{Energy-Derived Active Nonlinearities (\texttt{gate\_placement: membrane})}
+
+To obtain \textbf{exact within-tree EP, genuine biophysics, and controlled convexity} simultaneously, the active nonlinearity can be moved off the axial link and placed \emph{locally inside each compartment} as a voltage-gated membrane current $I_{\mathrm{act}, i}(V_i) = U'_i(V_i)$:
+\begin{equation}
+E(V) = E_{\mathrm{passive}}(V) + \sum_i U_i(V_i) \quad \Longrightarrow \quad a_i V_i + I_{\mathrm{act}, i}(V_i) - \sum_{j \in \mathcal{N}(i)} g_{ij} V_j = c_i
+\end{equation}
+Because every 1D current $I_{\mathrm{act}, i}(V_i)$ depends only on compartment $i$'s own voltage, it automatically possesses a scalar co-content potential $U_i(V_i) = \int I_{\mathrm{act}, i}(v)\,dv$. It modifies only the \emph{diagonal} entries of the Hessian ($H_{ii} = a_i + U''_i(V_i)$), leaving off-diagonal passive axial coupling strictly symmetric, keeping Newton steps $O(N)$ via Hines elimination, and leaving synaptic EP updates unchanged.
+
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Proposal A — Strictly convex rectifying channels ($K_{\mathrm{ir}} / K_v$):} An outward rectifying current with $I'_{\mathrm{act}, i}(V_i) \ge 0$ everywhere guarantees $U''_i(V_i) > 0$ globally—yielding a unique minimum and zero basin jumps for any slope. Note that with $I' \ge 0$, local differential gain $dV/dI = 1/(a_i + I'_{\mathrm{act}, i})$ never exceeds the passive slope $1/a_i$; the nonlinear threshold arises by \emph{clamping} subthreshold inputs (requiring $g_c \gg a_i$, e.g., $g_c \sim 100\text{–}400$ when $a_i \approx 16\text{–}43$ on CIFAR-10) and releasing them toward the passive ceiling above threshold.
+    \item \textbf{Proposal B — Regenerative local channels (inward / NMDA):} A voltage-dependent inward current such as $I_{\mathrm{in}, i}(V_i) = \gamma_i r_i(V_i)$ integrates in closed form to $U_i(V_i) = -\frac{\gamma_i}{2}(V_i + \frac{1}{m_i}\ln\cosh(m_i(V_i - b_i)))$, with curvature $U''_i(V_i) = -\frac{\gamma_i m_i}{2}\operatorname{sech}^2(m_i(V_i - b_i))$ (a conductance-based NMDA current $\gamma_i \sigma(m_i(V_i - b_i))(E_E - V_i)$ lacks an elementary antiderivative, but EP only requires $\int_{V_-}^{V_+} \partial_\theta I_i\,dv$, which is exact to $O(\beta^2)$ via a single midpoint evaluation). Proposal B provides true active amplification above $1/a_i$ and reintroduces a clean gain-vs.-convexity knob ($\gamma_i m_i / 2 \lessgtr a_i$) without the non-physical axial backward pull of \texttt{gates inside}.
+    \item \textbf{Proposal C — Nonlinear passive axial resistance:} Replacing $\frac{1}{2} g_k (V_p - V_k)^2$ with a symmetric difference potential $\Phi_k(V_p - V_k)$ preserves Ohm-like reciprocity on the link, but responds to inter-compartment voltage differences rather than local branch depolarization thresholds.
+\end{itemize}
+
+\section{Summary Comparison Across Dendritic Gate Options}
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} c >{\raggedright\arraybackslash}p{2.7cm} c >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\rowcolor{tint}
+\textbf{Option} & \textbf{Active Nonlin.?} & \textbf{Where It Lives} & \textbf{Exact EP?} & \textbf{Convex / Unique Min?} & \textbf{Status \& Key Trade-off} \\
+\midrule
+\textbf{Gates off} \newline (\texttt{reactivate: false}) & No \newline (shunting only) & — & Yes & Yes \newline (quadratic, 1-pass) & Fast and exact passive baseline, but drops $5.87\text{ pp}$ on CIFAR-10 ($45.74\%$ vs.\ $51.61\%$). \\
+\addlinespace[0.25em]
+\textbf{Gates outside} \newline (current two-way) & Yes \newline ($\tanh$ gate) & Directed axial link \newline $r_k(V_k)$ & No \newline ($\sim 9\%$ synth.\ gap) & Unique 1-pass steady state (no energy) & Fast, $51.61\%$ on CIFAR-10, biophysically plausible passive cable, approximate EP. \\
+\addlinespace[0.25em]
+\textbf{Gates inside} \newline (\texttt{gate\_placement: energy}) & Yes \newline ($\tanh$ gate) & Coupled axial energy \newline $(V_p - r_k(V_k))^2$ & Yes & No \newline (multistable unless $\kappa < 1$) & Exact EP, but relies on artificial $r'_k$ backward pull and becomes multistable on CIFAR-10. \\
+\addlinespace[0.25em]
+\textbf{Proposal A} \newline (\texttt{membrane}: $K_{\mathrm{ir}}/K_v$) & Yes \newline (rectifying) & Local compartment \newline $U_i(V_i)$ & Yes & Yes \newline (always, $I' \ge 0$) & Biophysically grounded; creates contrast via subthreshold clamping rather than gain $> 1/a$. \\
+\addlinespace[0.25em]
+\textbf{Proposal B} \newline (\texttt{membrane}: inward / NMDA) & Yes \newline (regenerative) & Local compartment \newline $U_i(V_i)$ & Yes & Tunable \newline ($\gamma_i m_i / 2 \lessgtr a_i$) & Biophysically grounded with true gain $> 1/a$; trades convexity against steepness. \\
+\addlinespace[0.25em]
+\textbf{Proposal C} \newline (nonlinear axial) & Yes \newline ($\Phi_k(V_p - V_k)$) & Symmetric axial resistor & Yes & Yes \newline (if $\Phi''_k > 0$) & Preserves link reciprocity, but depends on voltage differences rather than branch thresholds. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Recommended Next Steps}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Fix per-tree convergence in \texttt{relax}:} Evaluate positive-definiteness, step halving, and convergence per tree rather than per sample (since the 64 trees are uncoupled), and pair with the exact dynamic-programming pass where needed.
+    \item \textbf{Run fast backpropagation pilots on CIFAR-10 (3 seeds):} Implement \texttt{gate\_placement: membrane} (Proposal A, initialized at $g_c \sim 50\text{–}100$ to match $a_i \approx 16\text{–}43$) alongside a $\kappa < 1$ slope-bounded \texttt{gates inside} ablation. Comparing both against $51.6\%$ (`gates outside`) and $45.7\%$ (`gates off`) directly tests whether CIFAR-10 requires subthreshold contrast or true regenerative amplification before running full 20-seed EP sweeps.
+\end{enumerate}
+
+\end{document}

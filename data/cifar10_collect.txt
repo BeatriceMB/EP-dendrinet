@@ -1,0 +1,99 @@
+condition       seed epochs  best  valid%   test%  s/epoch  gpu
+one_way            0    299   149   51.68   51.13     2.78  NVIDIA A100-SXM4-40GB
+one_way            1    299   149   51.73   51.00     4.75  NVIDIA A100-SXM4-40GB
+one_way            2    683   533   52.36   52.35     2.73  NVIDIA A100-SXM4-40GB
+one_way            3    499   349   52.20   52.01     2.78  NVIDIA A100-SXM4-40GB
+one_way            4    620   470   51.81   51.94     2.76  NVIDIA A100-SXM4-40GB
+one_way            5    711   561   52.64   51.75     2.74  NVIDIA A100-SXM4-40GB
+one_way            6    522   372   52.56   51.11     2.86  NVIDIA A100-SXM4-40GB
+one_way            7    336   186   51.36   52.16     2.74  NVIDIA A100-SXM4-40GB
+one_way            8    408   258   51.50   51.68     2.73  NVIDIA A100-SXM4-40GB
+one_way            9    486   336   52.54   50.80     2.90  NVIDIA A100-SXM4-40GB
+one_way           10    418   268   52.48   51.49     2.74  NVIDIA A100-SXM4-40GB
+one_way           11    610   460   52.39   51.75     2.75  NVIDIA A100-SXM4-40GB
+one_way           12    772   622   53.02   51.36     4.45  NVIDIA A100-SXM4-40GB
+one_way           13    547   397   52.68   52.08     2.77  NVIDIA A100-SXM4-40GB
+one_way           14    400   250   52.54   52.06     2.87  NVIDIA A100-SXM4-40GB
+one_way           15    437   287   52.16   51.24     2.86  NVIDIA A100-SXM4-40GB
+one_way           16    576   426   52.75   51.89     2.83  NVIDIA A100-SXM4-40GB
+one_way           17    260   110   51.91   51.73     2.87  NVIDIA A100-SXM4-40GB
+one_way           18    345   195   51.73   51.40     2.75  NVIDIA A100-SXM4-40GB
+one_way           19    362   212   51.89   51.31     2.74  NVIDIA A100-SXM4-40GB
+two_way            0    465   315   52.36   51.07     2.89  NVIDIA A100-SXM4-40GB
+two_way            1    236    86   51.25   50.91     2.95  NVIDIA A100-SXM4-40GB
+two_way            2    339   189   51.61   51.18     2.81  NVIDIA A100-SXM4-40GB
+two_way            3    425   275   52.74   51.84     2.88  NVIDIA A100-SXM4-40GB
+two_way            4    472   322   52.32   52.07     5.01  NVIDIA A100-SXM4-40GB
+two_way            5    469   319   52.24   51.32     2.80  NVIDIA A100-SXM4-40GB
+two_way            6    332   182   51.75   51.57     2.83  NVIDIA A100-SXM4-40GB
+two_way            7    385   235   52.39   52.06     2.81  NVIDIA A100-SXM4-40GB
+two_way            8    460   310   52.46   52.02     2.84  NVIDIA A100-SXM4-40GB
+two_way            9    537   387   52.36   52.01     2.79  NVIDIA A100-SXM4-40GB
+two_way           10    388   238   52.90   52.48     2.80  NVIDIA A100-SXM4-40GB
+two_way           11    354   204   51.99   50.91     2.81  NVIDIA A100-SXM4-40GB
+two_way           12    309   159   52.53   51.71     2.97  NVIDIA A100-SXM4-40GB
+two_way           13    262   112   52.12   51.13     2.84  NVIDIA A100-SXM4-40GB
+two_way           14    448   298   53.00   52.35     2.93  NVIDIA A100-SXM4-40GB
+two_way           15    243    93   51.54   51.08     2.88  NVIDIA A100-SXM4-40GB
+two_way           16    489   339   52.56   52.22     2.78  NVIDIA A100-SXM4-40GB
+two_way           17    310   160   51.99   51.26     2.82  NVIDIA A100-SXM4-40GB
+two_way           18    429   279   51.53   51.81     2.79  NVIDIA A100-SXM4-40GB
+two_way           19    304   154   51.91   51.26     2.83  NVIDIA A100-SXM4-40GB
+two_way_matched    0    534   384   52.32   51.83     2.83  NVIDIA A100-SXM4-40GB
+two_way_matched    1    435   285   51.83   52.28     2.88  NVIDIA A100-SXM4-40GB
+two_way_matched    2    268   118   52.22   51.10     2.98  NVIDIA A100-SXM4-40GB
+two_way_matched    3    425   275   52.09   52.04     2.86  NVIDIA A100-SXM4-40GB
+two_way_matched    4    310   160   52.33   51.25     2.91  NVIDIA A100-SXM4-40GB
+two_way_matched    5    524   374   53.03   52.02     4.96  NVIDIA A100-SXM4-40GB
+two_way_matched    6    666   516   52.29   52.32     2.76  NVIDIA A100-SXM4-40GB
+two_way_matched    7    550   400   52.25   51.82     2.81  NVIDIA A100-SXM4-40GB
+two_way_matched    8    256   106   51.71   50.75     3.11  NVIDIA A100-SXM4-40GB
+two_way_matched    9    251   101   51.03   51.72     5.24  NVIDIA A100-SXM4-40GB
+two_way_matched   10    416   266   51.19   51.80     2.84  NVIDIA A100-SXM4-40GB
+two_way_matched   11    638   488   52.23   52.32     4.89  NVIDIA A100-SXM4-40GB
+two_way_matched   12    269   119   51.63   51.11     2.84  NVIDIA A100-SXM4-40GB
+two_way_matched   13    339   189   51.80   52.03     2.86  NVIDIA A100-SXM4-40GB
+two_way_matched   14    370   220   52.29   51.60     2.83  NVIDIA A100-SXM4-40GB
+two_way_matched   15    259   109   51.81   51.10     2.88  NVIDIA A100-SXM4-40GB
+two_way_matched   16    444   294   51.82   51.71     2.81  NVIDIA A100-SXM4-40GB
+two_way_matched   17    400   250   52.29   52.16     2.80  NVIDIA A100-SXM4-40GB
+two_way_matched   18    253   103   51.14   50.56     2.89  NVIDIA A100-SXM4-40GB
+two_way_matched   19    332   182   51.69   51.78     2.81  NVIDIA A100-SXM4-40GB
+two_way_nogates    0   1206  1056   46.01   45.52     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates    1    811   661   44.83   45.04     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates    2    591   441   46.36   46.30     2.79  NVIDIA A100-SXM4-40GB
+two_way_nogates    3   1435  1285   46.51   46.21     4.26  NVIDIA A100-SXM4-40GB
+two_way_nogates    4    511   361   43.82   44.73     2.84  NVIDIA A100-SXM4-40GB
+two_way_nogates    5   1030   880   44.81   44.78     2.71  NVIDIA A100-SXM4-40GB
+two_way_nogates    6    731   581   45.76   45.43     2.75  NVIDIA A100-SXM4-40GB
+two_way_nogates    7   1098   948   46.39   46.06     2.68  NVIDIA A100-SXM4-40GB
+two_way_nogates    8   1487  1337   45.97   46.37     2.69  NVIDIA A100-SXM4-40GB
+two_way_nogates    9    762   612   46.05   45.51     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates   10    994   844   45.37   45.33     2.72  NVIDIA A100-SXM4-40GB
+two_way_nogates   11    952   802   46.06   45.76     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates   12    710   560   44.81   45.12     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates   13   1172  1022   45.71   46.06     2.77  NVIDIA A100-SXM4-40GB
+two_way_nogates   14    919   769   46.65   46.35     2.72  NVIDIA A100-SXM4-40GB
+two_way_nogates   15    798   648   44.72   45.10     2.70  NVIDIA A100-SXM4-40GB
+two_way_nogates   16   1155  1005   45.44   45.89     2.68  NVIDIA A100-SXM4-40GB
+two_way_nogates   17   1115   965   47.03   47.40     2.68  NVIDIA A100-SXM4-40GB
+two_way_nogates   18    876   726   44.84   45.24     2.69  NVIDIA A100-SXM4-40GB
+two_way_nogates   19    776   626   46.30   46.69     2.72  NVIDIA A100-SXM4-40GB
+
+one_way: test accuracy 51.61% [51.42, 51.79], 20 seeds
+
+two_way: test accuracy 51.61% [51.40, 51.83], 20 seeds
+
+two_way_matched: test accuracy 51.66% [51.44, 51.88], 20 seeds
+
+two_way_nogates: test accuracy 45.74% [45.46, 46.05], 20 seeds
+
+two_way minus one_way: test accuracy +0.00 pp [-0.26, +0.26], two_way better in 9/20 seeds; best epoch -97 [-168, -28] (95% paired seed bootstrap)
+
+two_way_matched minus one_way: test accuracy +0.05 pp [-0.25, +0.36], two_way_matched better in 10/20 seeds; best epoch -83 [-167, +1] (95% paired seed bootstrap)
+
+two_way_matched minus two_way: test accuracy +0.05 pp [-0.30, +0.40], two_way_matched better in 10/20 seeds; best epoch +14 [-53, +82] (95% paired seed bootstrap)
+
+two_way_nogates minus two_way: test accuracy -5.87 pp [-6.22, -5.49], two_way_nogates better in 0/20 seeds; best epoch +574 [+464, +685] (95% paired seed bootstrap)
+
+two_way_nogates minus one_way: test accuracy -5.87 pp [-6.14, -5.59], two_way_nogates better in 0/20 seeds; best epoch +477 [+334, +623] (95% paired seed bootstrap)
