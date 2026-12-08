@@ -426,8 +426,8 @@ No run diverged.
 \begin{table}[t]
   \centering\scriptsize
   \resizebox{\linewidth}{!}{\input{tab_main.tex}}
-  \caption{Main paired comparisons, by teacher (columns) and optimiser (rows), pooled over
-  tree depths, hidden layers and gate settings (16 seeds per setting). Entries: geometric
+  \caption{Main paired comparisons at the default start, by teacher (columns) and optimiser
+  (rows), pooled over tree depths, hidden layers and gate settings (16 seeds per setting). Entries: geometric
   mean of $\mathrm{score}_a/\mathrm{score}_b$ (below 1 favours $a$), then $a$'s wins over
   paired runs and the two-sided Wilcoxon $p$.}
   \label{tab:main}
@@ -444,18 +444,23 @@ No run diverged.
   of 8 neurons (one population, three of its neurons, drawn) and one output neuron, and every
   neuron is a binary tree of depth 2 or 4. Standard and resistive students are each trained on
   a standard and a resistive teacher, so every model meets a teacher of its own kind and of the
-  other kind. (b)~Validation error of each resistive condition divided by that of Standard + BP on the
-  same seed (same teacher, data and initial weights), for every teacher, optimiser, tree depth
-  and number of hidden layers; gates on. Points: geometric means over 16 seeds; bars: 95\%
-  intervals from 10\,000 bootstrap resamples of the seeds. Single seeds are not drawn (they
-  range from 0.01 to 19, the extremes in depth-4 trees with two hidden layers under Adam);
-  \code{data/fig\_ratios\_data.csv} gives each point's range. Log scale; below 1, the resistive
-  model has lower error. Script: \code{scripts/fig\_ratios.py}.}
+  other kind. (b)~Validation error of Resistive + BP divided by that of Standard + BP on the same seed
+  (same teacher, data and initial weights), for every teacher, optimiser, tree depth and number
+  of hidden layers; gates on. Filled: couplings started at the standard model's effective
+  strength (matched start); open: default start. Both come from the coupling sweep
+  (Appendix~\ref{app:coupling}), whose default-start and Standard + BP runs are identical to the
+  main sweep's. Points: geometric means over 16 seeds; bars: 95\% intervals from 10\,000
+  bootstrap resamples of the seeds; single seeds are not drawn
+  (\code{data/fig\_ratios\_data.csv} gives each point's range). Log scale; below 1, the
+  resistive model has lower error. Resistive + EP was run at the default start only; it is
+  compared with Standard + BP in Figure~\ref{fig:ratios-default}. Script:
+  \code{scripts/fig\_ratios.py}.}
   \label{fig:ratios}
 \end{figure}
 
-\paragraph{Pooled, resistive dendrites help when the task has two-way structure and cost
-nothing otherwise.} Pooled over everything, Resistive + BP has lower error than Standard + BP in
+\paragraph{At the default start and pooled, resistive dendrites help when the task has
+two-way structure and cost nothing otherwise.} Pooled over everything, with the couplings at
+their default start, Resistive + BP has lower error than Standard + BP in
 616 of 1\,024 paired runs (ratio $0.91$, $p=1.5\times10^{-10}$; Table~\ref{tab:main}). The
 gain comes from the resistive teachers (ratio $0.82$, 343/512, $p=4.9\times10^{-12}$; under
 Adam $0.67$, 231/256). On standard teachers the two models are on par (ratio $1.00$,
@@ -467,20 +472,25 @@ standard-teacher tasks as well as the standard model does, while the standard mo
 resistive-teacher tasks clearly worse. Gates do not change the picture (ratio $0.90$ with
 gates, $0.92$ without).
 
-\paragraph{Setting by setting, the effect depends on network size.} The pooled ratios
-average effects of opposite sign (Figure~\ref{fig:ratios}b, gates on). Single neurons have
-lower error with two-way coupling in every setting (ratios $0.35$--$0.89$), and depth-2 trees
-are at or below the standard model's error almost everywhere. Depth-4 trees with hidden
-layers are the exception: under normalised SGD they have 28--76\% higher error on both
-teachers (ratios $1.28$--$1.76$); under Adam they are worse or level on standard teachers
-($1.04$--$1.50$) and level or better on resistive ones ($0.38$--$0.96$). The deep-tree loss
-comes from where the couplings start. Two-way coupling makes the effective coupling
-$gh/(g+h)$ weaker than $g$, and the couplings barely move during training
-(Appendix~\ref{app:coupling}). In the coupling sweep, which repeats this grid, the same
-deep networks under normalised SGD go from a ratio of $1.45$ $[1.41, 1.49]$ with the default
-start to $0.99$ $[0.96, 1.01]$ with the matched start, and under Adam from $0.90$ to $0.61$.
-The resistive model's losses in Figure~\ref{fig:ratios}b are therefore a cost of its default
-initialisation, not of two-way coupling itself.
+\paragraph{Setting by setting, the effect depends on where the couplings start.} The pooled
+ratios average effects of opposite sign. With the default start (open markers in
+Figure~\ref{fig:ratios}b; with Resistive + EP in Figure~\ref{fig:ratios-default}), single
+neurons have lower error with two-way coupling in every setting (ratios $0.35$--$0.89$) and
+depth-2 trees are at or below the standard model's error almost everywhere, but depth-4 trees
+with hidden layers have 28--76\% higher error under normalised SGD on both teachers
+($1.28$--$1.76$), and under Adam they are worse or level on standard teachers
+($1.04$--$1.50$). These losses come from where the couplings start: two-way coupling makes
+the effective coupling $gh/(g+h)$ weaker than $g$, and the couplings barely move during
+training (Appendix~\ref{app:coupling}). Starting the couplings so that the effective coupling
+matches the standard model's (filled markers) removes them. The resistive model then has
+lower or equal error in 31 of the 32 settings; the deep networks go from a ratio of $1.45$
+$[1.41, 1.49]$ to $0.99$ $[0.96, 1.01]$ under normalised SGD and from $0.90$ to $0.61$ under
+Adam. The one remaining loss is in depth-4 trees with three hidden layers on a standard
+teacher under normalised SGD ($1.11$ $[1.06, 1.18]$). Two limits apply. The matched start was
+run with backpropagation only, so the EP results below (Table~\ref{tab:main},
+Figure~\ref{fig:ladder}) are all at the default start. And without a control in which the
+standard model's couplings are strengthened too, the matched-start advantage cannot yet be
+attributed to two-way coupling rather than to coupling strength.
 
 \paragraph{EP without backpropagation is on par with standard DendriNet trained with
 backpropagation.} Resistive + EP against Standard + BP has an overall ratio of $1.01$
@@ -1444,8 +1454,24 @@ exactly.
   model's error by 15\% under both optimisers ($0.85$ and $0.85$). It then beats the
   standard model under both (Adam $0.66$, 220/256; normalised SGD $0.87$, 177/256) and on
   both teachers, including standard teachers ($0.88$ and $0.91$), where the default-start
-  model was on par.
+  model was on par. Setting by setting, it removes the default start's losses in depth-4
+  trees with hidden layers (Figure~\ref{fig:ratios}b, against
+  Figure~\ref{fig:ratios-default}).
 \end{itemize}
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_ratios_default.pdf}
+  \caption{The comparison of Figure~\ref{fig:ratios}b at the default start, with
+  Resistive + EP as well (main sweep, Section~\ref{sec:results}): validation error of each
+  resistive condition divided by that of Standard + BP on the same seed, gates on. Points:
+  geometric means over 16 seeds; bars: 95\% seed-bootstrap intervals. Single seeds are not
+  drawn; they range from 0.01 to 19, the extremes in depth-4 trees with two hidden layers under
+  Adam (\code{data/fig\_ratios\_default\_data.csv} gives each point's range). Resistive + EP
+  lies at or above Resistive + BP in most settings, by EP's gap to backpropagation
+  (Section~\ref{sec:results}, Figure~\ref{fig:ladder}).}
+  \label{fig:ratios-default}
+\end{figure}
 
 \paragraph{Limitations.} An exact match is impossible where the child's conductance $h$ is
 not much larger than $g$, which on this task is the two levels nearest the tips. There the

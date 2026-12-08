@@ -20,7 +20,10 @@ branches, listed in the technical notes).
 
 - Synthetic benchmark (3.1-3.2): cluster sweep ~/runs/resistive_ablation_01 (9,424 runs,
   commit 3ba1133, torch 2.9.1). Figures fig_curves.pdf (resistive_report.py) and fig_ratios.pdf
-  (`python scripts/fig_ratios.py ~/runs/resistive_ablation_01`, data/fig_ratios_data.csv); tables
+  (matched vs default start, from ~/runs/resistive_coupling_01) with its appendix counterpart
+  fig_ratios_default.pdf (default start, with EP):
+  `python scripts/fig_ratios.py ~/runs/resistive_ablation_01 ~/runs/resistive_coupling_01`
+  (data/fig_ratios_data.csv, data/fig_ratios_default_data.csv); tables
   tab_main.tex, tab_ladder.tex, tab_cells.tex. Regenerate with
   studies/dendritic_depth/resistive_analyze.py and resistive_report.py on branch
   study/resistive-ep (commit c08b386).

@@ -1,10 +1,15 @@
-"""Figure 2b of the report: each resistive condition against Standard + BP, setting by setting.
+"""Figure 2b and its appendix counterpart: resistive models against Standard + BP, setting by setting.
 
-    python scripts/fig_ratios.py ~/runs/resistive_ablation_01
+    python scripts/fig_ratios.py ~/runs/resistive_ablation_01 ~/runs/resistive_coupling_01
 
-Reads the stage-2 (evaluation) results of the synthetic sweep, gates on, and writes the
-plotted numbers (data/fig_ratios_data.csv) and the figure (fig_ratios.pdf), typeset by
-pdflatex in Computer Modern at the report's \\linewidth.
+Reads the stage-2 (evaluation) results, gates on, and writes, typeset by pdflatex in
+Computer Modern at the report's \\linewidth:
+- fig_ratios.pdf (Figure 2b), data/fig_ratios_data.csv: Resistive + BP with the matched and
+  the default start (coupling sweep, Appendix B);
+- fig_ratios_default.pdf (appendix), data/fig_ratios_default_data.csv: Resistive + BP and
+  Resistive + EP with the default start (main sweep).
+The coupling sweep reran Standard + BP and Resistive + BP with the same code and seeds; its
+runs are identical to the main sweep's.
 
 Each point is the geometric mean, over the 16 seeds, of the score ratio between the
 resistive condition and Standard + BP on the same seed (same teacher, data and initial
@@ -26,8 +31,10 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = ["teacher", "hidden", "depth", "opt", "gates", "seed"]
 BOOT = np.random.default_rng(20261208).integers(0, 16, size=(10000, 16))
-CONDS = [("res_bp", "Resistive + BP", "0.2", "o"),          # backprop: dark grey, as in Fig. 3a
-         ("res_ep_limit", "Resistive + EP", "#8c4a2f", "s")]  # brown: EP with broadcast, as in Fig. 3
+MATCHED = [("res_bp_matched", "Resistive + BP, matched start", "0.15", "o", True),
+           ("res_bp", "Resistive + BP, default start", "0.55", "o", False)]
+DEFAULT = [("res_bp", "Resistive + BP", "0.2", "o", True),           # backprop: dark grey, as in Fig. 3a
+           ("res_ep_limit", "Resistive + EP", "#8c4a2f", "s", True)]  # brown: EP with broadcast, as in Fig. 3
 
 
 def load(run_dir):
@@ -40,11 +47,11 @@ def load(run_dir):
     return pd.DataFrame(rows)
 
 
-def compute(abl):
-    ref = abl[(abl.cond == "std_bp") & (abl.gates == "on")]
+def compute(runs, series):
+    ref = runs[(runs.cond == "std_bp") & (runs.gates == "on")]
     rows = []
-    for cond, *_ in CONDS:
-        m = abl[(abl.cond == cond) & (abl.gates == "on")].merge(ref, on=KEYS, suffixes=("", "_s"))
+    for cond, *_ in series:
+        m = runs[(runs.cond == cond) & (runs.gates == "on")].merge(ref, on=KEYS, suffixes=("", "_s"))
         m["lr"] = np.log(m.score / m.score_s)
         for (t, d, h, o), g in m.groupby(["teacher", "depth", "hidden", "opt"]):
             v = g.sort_values("seed").lr.values
@@ -56,7 +63,7 @@ def compute(abl):
     return pd.DataFrame(rows)
 
 
-def draw(d, out):
+def draw(d, series, letter, title, out):
     plt.rcParams.update({"pgf.texsystem": "pdflatex", "pgf.rcfonts": False, "font.family": "serif",
                          "pgf.preamble": r"\usepackage{amsmath}",
                          "font.size": 9, "axes.labelsize": 9, "xtick.labelsize": 8,
@@ -68,7 +75,7 @@ def draw(d, out):
     L, R, B, T, gap_x, gap_y = 0.13, 0.985, 0.155, 0.80, 0.035, 0.07
     pw, ph = (R - L - gap_x) / 2, (T - B - gap_y) / 2
     xpos = {(dep, h): (0 if dep == 2 else 4.7) + h for dep in (2, 4) for h in range(4)}
-    offs = {"res_bp": -0.16, "res_ep_limit": 0.16}
+    offs = {series[0][0]: -0.16, series[1][0]: 0.16}
     axes = {}
     for i, (opt, optname) in enumerate([("adam", "Adam"), ("nsgd", "normalised SGD")]):
         for j, (teach, tname) in enumerate([("one_way", "standard teacher"), ("two_way", "resistive teacher")]):
@@ -76,14 +83,14 @@ def draw(d, out):
             axes[i, j] = ax
             ax.axhline(1, color="0.55", lw=0.8, zorder=1)
             ax.axvline(3.85, color="0.85", lw=0.6, zorder=0)
-            for cond, _, col, mk in CONDS:
+            for cond, _, col, mk, filled in series:
                 s = d[(d.cond == cond) & (d.teacher == teach) & (d.opt == opt)]
                 for _, r in s.iterrows():
                     x = xpos[r.depth, r.hidden] + offs[cond]
                     ax.plot([x, x], [r.lo, r.hi], color=col, lw=1.1, zorder=2)
-                    ax.plot(x, r.ratio, mk, color=col, ms=4, zorder=3)
-            ax.set_yscale("log"); ax.set_ylim(0.15, 2.5)
-            ax.yaxis.set_major_locator(FixedLocator([0.25, 0.5, 1, 2]))
+                    ax.plot(x, r.ratio, mk, color=col, ms=4, mfc=col if filled else "white", mew=1.0, zorder=3)
+            ax.set_yscale("log"); ax.set_ylim(0.1, 2.5)
+            ax.yaxis.set_major_locator(FixedLocator([0.125, 0.25, 0.5, 1, 2]))
             ax.yaxis.set_minor_locator(NullLocator())
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
             ax.set_xlim(-0.5, 8.2)
@@ -104,12 +111,12 @@ def draw(d, out):
     fig.text((L + R) / 2, 0.01, "hidden layers", ha="center", va="bottom", fontsize=9)
     axes[0, 0].text(0.02, 0.04, r"$\downarrow$ below 1: resistive model has lower error",
                     transform=axes[0, 0].transAxes, fontsize=8, color="0.35", va="bottom")
-    leg = [Line2D([], [], marker=mk, ls="-", color=col, ms=4, label=lab) for _, lab, col, mk in CONDS]
+    leg = [Line2D([], [], marker=mk, ls="-", color=col, ms=4, mfc=col if f else "white", label=lab)
+           for _, lab, col, mk, f in series]
     fig.legend(handles=leg, loc="upper right", bbox_to_anchor=(R, 0.995), ncol=1, handlelength=1.5)
-    fig.text(0.005, 0.995, r"\textbf{b}\vphantom{Ih}", fontsize=10, va="top")
-    fig.text(0.03, 0.995, "Two-way coupling helps single neurons and shallow trees, but deep trees\n"
-             "with hidden layers train worse with it under normalised SGD",
-             fontsize=9.5, va="top", linespacing=1.25)
+    if letter:
+        fig.text(0.005, 0.995, r"\textbf{%s}\vphantom{Ih}" % letter, fontsize=10, va="top")
+    fig.text(0.03 if letter else 0.005, 0.995, title, fontsize=9.5, va="top", linespacing=1.25)
     fig.savefig(out, backend="pgf")
     plt.close(fig)
 
@@ -117,13 +124,19 @@ def draw(d, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ablation_dir")
-    ap.add_argument("--csv", default=ROOT / "data" / "fig_ratios_data.csv")
-    ap.add_argument("--output", default=ROOT / "fig_ratios.pdf")
+    ap.add_argument("coupling_dir")
+    ap.add_argument("--outdir", default=ROOT, type=Path)
     args = ap.parse_args()
-    d = compute(load(args.ablation_dir))
-    d.to_csv(args.csv, index=False, float_format="%.6g")
-    draw(d, args.output)
-    print(f"wrote {args.csv} and {args.output}")
+    (args.outdir / "data").mkdir(exist_ok=True)
+    dm = compute(load(args.coupling_dir), MATCHED)
+    dm.to_csv(args.outdir / "data" / "fig_ratios_data.csv", index=False, float_format="%.6g")
+    draw(dm, MATCHED, "b", "At matched coupling strength the resistive model has lower or equal error\n"
+         "in 31 of 32 settings; most losses of the default start (open) disappear", args.outdir / "fig_ratios.pdf")
+    dd = compute(load(args.ablation_dir), DEFAULT)
+    dd.to_csv(args.outdir / "data" / "fig_ratios_default_data.csv", index=False, float_format="%.6g")
+    draw(dd, DEFAULT, None, "Default start: two-way coupling helps single neurons and shallow trees, but deep\n"
+         "trees with hidden layers train worse with it under normalised SGD", args.outdir / "fig_ratios_default.pdf")
+    print("wrote", args.outdir)
 
 
 if __name__ == "__main__":
