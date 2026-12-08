@@ -481,9 +481,12 @@ below it.
   \centering
   \includegraphics[width=\linewidth]{fig_ladder.pdf}
   \caption{Where EP's gap to backpropagation comes from, and how it closes. (a)~The
-  approximation ladder: each arrow adds one approximation (\ding{172}--\ding{174}) to the
-  condition on its left; the bottom row shows the two fixes of
-  Sections~\ref{sec:ep-network} and~\ref{sec:genergy}. Box colours match the lines in~(c).
+  approximation ladder: each box is a way of training the same network, and each arrow
+  changes one thing (in bold) relative to the box before it; \ding{172}--\ding{174} are the
+  steps whose cost (b) measures. The bottom row replaces the scalar broadcast \ding{173}, which
+  gives every hidden neuron the same error, by EP between neurons
+  (Section~\ref{sec:ep-network}), and then moves the gates inside the energy
+  (Section~\ref{sec:genergy}). Box colours match the lines in~(c).
   (b)~Cost of each step: validation error (NMSE) of the method after the arrow divided by that
   of the method before it, as a geometric mean over runs paired by seed and setting; the two
   bottom rows divide the final EP rules by backpropagation. Dendritic gates on (blue) and off
