@@ -567,6 +567,107 @@ control falls well short of the gated network there, the gated-energy model with
 solved on its own (Section~\ref{sec:cifarep}) is the way to train dendritic nonlinearity by
 EP; if not, EP against backpropagation on the passive model is the clean result.
 
+\subsection{Dendritic gates: where the nonlinearity sits}
+\label{sec:gates}
+
+DendriNet has two kinds of nonlinearity. \emph{Shunting} is passive: synaptic inputs enter
+the denominator of \eqref{eq:shunt}, so responses saturate divisively, and with two-way
+coupling the effective coupling \eqref{eq:geff} also depends on the input. For fixed inputs,
+however, the circuit is linear in the voltages, so its steady state minimises a quadratic
+energy and EP within the tree is exact. \emph{Gates} are active: each compartment's output
+passes through $r_k(V_k)=\tfrac12\big(\tanh(m_k(V_k-b_k))+1\big)$ before it reaches the
+parent, a stand-in for voltage-gated Na$^+$, Ca$^{2+}$ and NMDA channels, and this makes the
+circuit nonlinear in $V$. Where that nonlinearity sits decides whether EP is exact and
+whether the steady state is unique (Table~\ref{tab:gates}).
+
+\paragraph{The soma gate.} The soma's gate maps somatic voltage to the neuron's output and
+stays outside the tree's energy in every variant. The soma has no parent, so its gate is
+never inside a two-way loop: in EP it only scales the nudge injected at the soma by its
+slope $r'_{\mathrm{soma}}$, and steepening it cannot make the tree multistable. It plays the
+role of spike initiation at the axon initial segment, a one-way output stage. It is also
+the main nonlinearity on CIFAR-10: passive dendrites with only the soma gate reach 50.58\%
+(Section~\ref{sec:cifarpassive}).
+
+\paragraph{Why keep dendritic gates.} On CIFAR-10 the dendritic gates add 1.03 points
+[0.73, 1.33] over the soma gate alone, better in 18 of 20 seeds. The biological case is
+stronger than that number: passive cables only sum sublinearly, whereas pyramidal dendrites
+use voltage-gated channels for supralinear summation and coincidence detection of clustered
+synapses; active thresholds make branches semi-independent subunits; and plateau potentials
+and dendritic spikes gate distal input, which graded passive spread cannot do. Testing EP
+only in the passive limit, where reciprocity is guaranteed by Ohm's law, would also be a
+weak test of whether energy-based credit assignment survives realistic dendrites. Because
+clean CIFAR-10 shows only a small effect, the contextual EMNIST study asks whether the
+dendritic gates matter on a task where dendrites matter in the DendriNet paper.
+
+\paragraph{Gates on the axial link.} With the gates \emph{outside} the energy (the current
+two-way model) the parent is driven by $r_k(V_k)$ and nothing acts back through the gate.
+The steady state is unique and found in one pass, and the passive axial current obeys
+Ohm's law, but the network has no energy, so EP is approximate: 9\% higher error than
+backpropagation across the network on the synthetic task (Section~\ref{sec:epnet}). With
+the gates \emph{inside} the coupling energy \eqref{eq:genergy}, EP is exact
+(Section~\ref{sec:genergy}), at two costs. Stationarity adds the current
+$-g_k\,r_k'(V_k)\,\big(V_{\mathrm{parent}(k)}-r_k(V_k)\big)$ on the child, a pull back
+through the gate's slope that no ion channel carries. And training steepens the gates until
+$\kappa=0.385\,g\,m^2/a>1$ in most compartments, so the energy becomes multistable
+(Section~\ref{sec:cifarep}).
+
+\paragraph{Gates in the membrane.} A current that depends only on the compartment's own
+voltage, $I_i(V_i)=U_i'(V_i)$, always has an energy:
+\[
+  E(V)=E_{\mathrm{passive}}(V)+\sum_i U_i(V_i)
+  \;\Longrightarrow\;
+  a_iV_i+I_i(V_i)-\sum_{j\in\mathcal N(i)}g_{ij}V_j=c_i .
+\]
+It changes only the diagonal of the Hessian, $a_i+U_i''(V_i)$, so the links stay passive and
+reciprocal, a Newton step is still one tree solve, and the synaptic EP updates are unchanged.
+Three forms keep EP exact:
+\begin{itemize}
+  \item \textbf{A, rectifying} (K$_{\mathrm{ir}}$/K$_v$-like; implemented as
+  \texttt{gate\_placement: membrane}, Section~\ref{sec:cifarpassive}): $I_i'\ge0$, so the
+  energy is convex for any parameters. The local gain $dV/dI=1/(a_i+I_i')$ never exceeds the
+  passive $1/a_i$; contrast comes from clamping inputs below threshold and releasing them
+  above it, which needs $g_c\gg a_i$.
+  \item \textbf{B, regenerative} (inward, NMDA-like): $I_i=-\gamma_i r_i(V_i)$ integrates to
+  $U_i=-\tfrac{\gamma_i}{2}\big(V_i+\tfrac{1}{m_i}\ln\cosh(m_i(V_i-b_i))\big)$, with
+  $U_i''=-\tfrac{\gamma_i m_i}{2}\,\mathrm{sech}^2(m_i(V_i-b_i))$. It amplifies (gain above
+  $1/a_i$) and is convex exactly when $\gamma_i m_i/2<a_i$, a direct knob between gain and a
+  unique minimum. A conductance-based NMDA current has no elementary antiderivative, but EP
+  only needs $\int_{V^-}^{V^+}\partial_\theta I\,dv$, which a midpoint evaluation gives to
+  $O(\beta^2)$.
+  \item \textbf{C, nonlinear axial resistor}: replacing $\tfrac12 g_k(V_p-V_k)^2$ by a
+  symmetric $\Phi_k(V_p-V_k)$ keeps each link reciprocal and convex if $\Phi_k''>0$, but it
+  responds to voltage differences between compartments, not to a branch's own threshold.
+\end{itemize}
+
+\begin{center}
+  \small
+  \refstepcounter{table}\label{tab:gates}
+  \begin{tabular}{@{}p{0.25\linewidth}ccp{0.36\linewidth}@{}}
+    \toprule
+    Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) \\
+    \midrule
+    None (soma gate only) & yes & yes & 50.58\% (20 seeds); EP 50.38\% (10 seeds) \\
+    Gates outside the energy & no & yes, one pass & 51.61\% (20 seeds) \\
+    Gates inside the energy & yes & only while $\kappa<1$ & multistable after training \\
+    A, rectifying channel & yes & always & 50.01\% (3 seeds) \\
+    B, regenerative channel & yes & iff $\gamma m/2<a$ & not tried \\
+    C, nonlinear axial resistor & yes & if $\Phi''>0$ & not tried \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4pt}
+  \parbox{0.95\linewidth}{\small Table~\thetable: Where the dendritic nonlinearity can sit.
+  Every row keeps the soma gate; all two-way.}
+\end{center}
+
+\paragraph{Status.} Of the two fixes for the gated-energy model, solving each tree on its
+own (with the exact pass where needed) is analysed but not yet in the library, and bounding
+the slope so that $\kappa<1$ was set aside (Section~\ref{sec:cifarep}). Proposal A was piloted
+with $g_c=30$, comparable to $a_i$ (about 16--43 on CIFAR-10) rather than much larger, so
+its clamping was weak, and training moved most thresholds below 0, switching the channels
+off. If the contextual EMNIST task shows that the dendritic gates matter, the next steps are
+A with $g_c\gg a_i$ and B, the only EP-exact option that amplifies.
+
 \subsection{Limitations and next steps}
 
 \begin{itemize}
