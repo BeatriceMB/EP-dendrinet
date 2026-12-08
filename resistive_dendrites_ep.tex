@@ -128,8 +128,8 @@ alone with the gated two-way network.
   needs dendrites too, and stage 2 (EP against backpropagation on the soma-gate and membrane
   models) completes the story.
   \item \textbf{If it falls well short}, dendritic nonlinearity matters. Then Proposal A is
-  rerun with a channel much stronger than the leak ($g_c\gg a$; the CIFAR-10 pilot used
-  $g_c=30$, comparable to $a$), Proposal B is built, and the gates-inside model gets the
+  rerun with a channel much stronger than the leak ($g_c\gg a$; the CIFAR-10 pilot, and the
+  membrane arm of stage 1, start at $g_c=30$, comparable to $a$), Proposal B is built, and the gates-inside model gets the
   per-tree solver. All three are trained by backpropagation first, then EP on the one that
   recovers most of the gated network's accuracy.
 \end{itemize}
@@ -747,9 +747,12 @@ command (\code{dendritic-train}) with one-way and with two-way coupling, on the 
 primary seeds (0--19), one A100 GPU per run (about 15--25 minutes each). The two configs
 differ only in \code{axial\_coupling}; both also report test accuracy at the end. The study files are on branch \code{study/resistive-cifar}.
 
-\paragraph{Results.} The third condition, two-way with \code{axial\_coupling\_init:
-matched}, is described below the tables.
-\begin{center}
+\paragraph{Results.} Table~\ref{tab:cifar-coupling} gives the three conditions: one-way,
+two-way with the default start, and two-way with \code{axial\_coupling\_init: matched}
+(discussed after the list below).
+
+\begin{table}[t]
+\centering
 \small
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -772,10 +775,11 @@ Two-way matched $-$ one-way & $+0.05$ [$-0.25$, $+0.36$], 10/20 & $-83$ [$-167$,
 Two-way matched $-$ two-way default & $+0.05$ [$-0.30$, $+0.40$], 10/20 & $+14$ [$-53$, $+82$] \\
 \bottomrule
 \end{tabular}
-\end{center}
-{\small 95\% intervals: seed bootstrap (10\,000 resamples) for accuracies, paired seed
-bootstrap for differences, as in the paper; $k$/20: seeds in which the first condition is
-more accurate.}
+\caption{CIFAR-10, the paper's primary network, 20 seeds. 95\% intervals: seed bootstrap
+(10\,000 resamples) for accuracies, paired seed bootstrap for differences, as in the paper;
+$k$/20: seeds in which the first condition is more accurate.}
+\label{tab:cifar-coupling}
+\end{table}
 
 \begin{itemize}
   \item \textbf{Reproduction.} One-way reaches 51.61\%, the paper's value for this network
@@ -991,7 +995,7 @@ $V_k^*$ to the minimiser in $m_k$ at its parent's $V_p^*$. Nothing is iterated, 
 starting state.
 
 With identity gates every $F_k$ is a parabola, with curvature $h_k$ and its minimum at the
-folded voltage $\tilde V_k$, and then
+folded voltage~$\tilde{V}_k$, and then
 \[
   m_k(V_p) = \tfrac12\,\frac{g_k h_k}{g_k + h_k}\,\bigl(V_p - \tilde V_k\bigr)^2 + \text{const}.
 \]
@@ -1051,7 +1055,7 @@ Exact pass, $K=128$, then Newton & 2 & 0.4\% & -- \\
 
 \begin{itemize}
   \item \textbf{Near ties are what is left.} The 4 trees still unconverged with $K=64$ end
-  within $2\times10^{-4}$ to $2\times10^{-3}$ of the energy of another minimum, closer than
+  between $2\times10^{-4}$ and~$2\times10^{-3}$ of the energy of another minimum, closer than
   the grid separates.
   \item \textbf{The global minimum is often not the one reached from $c/a$.} The exact pass
   finds a lower minimum in 778 trees (2.4\%; 814 with $K=128$). In 26 trees (17 with
@@ -1125,9 +1129,17 @@ one minimum, reached by the same Newton tree solve. The dendritic gates are remo
 soma's gate stays the output. Thresholds are calibrated before training so that each
 compartment's knee sits at its median drive. On CIFAR-10 (3 seeds) every sample converged in
 about 6 Newton steps throughout training, at 9.8\,s per epoch. Accuracy was 50.01\% [49.33,
-50.45], 1.05 points below the gated two-way network. Training switched most channels off:
+50.45], 1.05 points [0.62, 1.58] below the gated two-way network on the same three seeds
+(paired; the gated network averages 51.05\% on seeds 0--2 and 51.61\% over all 20). The
+channel's conductance, threshold and sharpness are trainable per compartment ($g_c$ starts
+at 30 and $m$ at 10, comparable to $a\approx16$--43 on this network). Training switched most
+channels off:
 in the seed-0 checkpoint most thresholds moved below 0, and only 16--26\% of compartments
-have a knee that the inputs cross.
+have a knee that the inputs cross. Since voltages lie in $[0,1]$, a channel with $\theta<0$
+is past its knee for every input and carries an almost constant current with almost no
+slope: it no longer shapes the response, and the model falls back to the soma-gate model.
+With $g_c$ comparable to $a$ the channel could not clamp the inputs below threshold strongly
+enough to be useful.
 
 \paragraph{The soma-gate control.} The membrane model keeps the soma's gate, so its control
 is the two-way network with passive dendrites and only the soma's gate (\code{membrane\_channel\_conductance: 0},
@@ -1197,7 +1209,12 @@ accuracy is on the 18\,800 EMNIST Balanced test images with the training corrupt
 \paragraph{Stage 1 (backpropagation).} Four models, the first four rows of
 Table~\ref{tab:grid}: the paper's one-way gated model, the two-way gated model, the two-way
 soma-gate model and the two-way membrane model. The central comparison is soma gate against
-gated two-way: what the dendritic gates are worth on this task. Measured cost on an A100 (2
+gated two-way: what the dendritic gates are worth on this task. The membrane arm uses the
+CIFAR-10 settings of Section~\ref{sec:cifar-passive}: $g_c$ starts at 30 and $m$ at 10, both
+trainable per compartment, with thresholds calibrated on the training stream. It therefore
+repeats the weak-channel test on this task; it is not the rerun with $g_c\gg a$ that
+Section~\ref{sec:plan} reserves for the case where the dendritic gates matter (the
+conductance $a$ on this task has not been measured yet). Measured cost on an A100 (2
 epochs, seed 62000): 2.3--3.1\,s per epoch for one-way, 2.6 for two-way, 4.5 for the soma-gate
 model and 12.1 for the membrane model, so about 1, 1, 1.5 and 4\,h per run.
 
@@ -1207,6 +1224,12 @@ with its backpropagation twin. Both energies are convex, so EP is exact: on the 
 models at initialisation, EP's gradients match backpropagation's to a relative error of
 $10^{-6}$ (soma gate) and $10^{-5}$ (membrane), cosine $1.0000000$ at $\beta=0.01$ and
 $0.001$. The paper's training loop gained an EP option for this.
+
+\paragraph{Gates inside the energy.} Not run on this task in either column of
+Table~\ref{tab:grid}: it waits for the per-tree solver of Section~\ref{sec:cifar-converge}
+(each tree's decisions taken on its own, with the exact pass where needed) to land in the
+library, since the current solver leaves about 12\% of CIFAR-10 samples unconverged once training
+steepens the gates.
 
 \paragraph{Status.} Running. Section~\ref{sec:plan} gives what each outcome means for the next
 step.
