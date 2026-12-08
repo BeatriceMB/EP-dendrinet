@@ -8,6 +8,89 @@
 \section{Resistive dendrites and equilibrium propagation in DendriNet}
 \label{sec:resistive}
 
+\subsection*{Overview: the questions, where they stand, and the plan}
+\label{sec:plan}
+
+Every model below keeps the soma's gate, the neuron's output nonlinearity; what varies is
+the coupling between compartments (one-way or two-way) and whether, and where, the
+dendrites themselves are nonlinear. The work is a chain of questions, each settled before the
+next.
+
+\begin{enumerate}
+  \item \textbf{Is two-way coupling free?} It is exact (it matches a direct circuit solve to
+  $\sim10^{-16}$), helps on tasks with two-way structure and costs nothing otherwise on the
+  synthetic benchmark (Section~\ref{sec:results}), and leaves CIFAR-10 accuracy unchanged
+  (51.61\% for both, Section~\ref{sec:cifar}). \emph{Answered.}
+  \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
+  and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
+  as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
+  Section~\ref{sec:cifarpassive}). \emph{Answered for passive dendrites.}
+  \item \textbf{Does the task need active dendrites?} On CIFAR-10 barely: the dendritic gates
+  add 1.03 points over the soma gate alone (Section~\ref{sec:cifarpassive}). Contextual
+  EMNIST, where dendrites matter in the DendriNet paper, is the real test.
+  \emph{Running (stage 1).}
+  \item \textbf{If so, where can the nonlinearity sit so that EP stays exact?} The candidates
+  (Section~\ref{sec:gates}) are gates inside the energy (exact, but multistable once trained;
+  needs the per-tree solver of Section~\ref{sec:cifarep}), rectifying membrane channels
+  (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
+  how much of the gated network's accuracy it recovers.
+  \item \textbf{Does EP match backpropagation on the best of them?} The end point.
+\end{enumerate}
+
+\paragraph{How the earlier results fit.} On the synthetic task, EP with the gates outside the
+energy (DendriNet's own gates, which nothing pulls back through) is approximate and trains to
+9\% higher error than backpropagation (Section~\ref{sec:epnet}); putting the gates inside the
+energy makes it exact and closes the gap (Section~\ref{sec:genergy}). On CIFAR-10 the same
+gated-energy model became multistable after 10 epochs (Section~\ref{sec:cifarep}), which led
+to the membrane channels (a 3-seed backpropagation pilot, no gain) and to the soma-gate control
+that answered questions 2 and 3 for CIFAR-10 (Section~\ref{sec:cifarpassive}).
+
+\paragraph{The grid.} Each task gets the same grid (Table~\ref{tab:grid}): one row per
+dendritic model, a column for backpropagation and one for EP, 10--20 paired seeds per cell,
+reported in the DendriNet paper's figure format (Fig.~\ref{fig:cifaracc}). Backpropagation
+fills every row first, since it answers question 3 and ranks the candidates for question 4; EP
+fills the rows where it is exact, and the gates-outside row as a measure of the approximation
+on a real task.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{CIFAR-10 (20 seeds)} & \multicolumn{2}{c}{Contextual EMNIST (10)} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Dendritic model & Backprop & EP & Backprop & EP \\
+    \midrule
+    One-way, gates (paper) & 51.61 & -- & running & -- \\
+    Two-way, gates outside & 51.61 & approx.; not run & running & approx.; optional \\
+    Two-way, soma gate only & 50.58 & 50.36 & running & running \\
+    Proposal A (membrane) & 50.01 (3) & not run & running & running \\
+    Proposal B (regenerative) & not built & & if needed & \\
+    Gates inside the energy & pilot & pilot & if needed & \\
+    \bottomrule
+  \end{tabular}
+  \caption{The experiment grid and its current state:
+  test accuracy in \%, with the number of seeds in parentheses where it is smaller. --: the
+  model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
+  energy); running: stage 1 (backpropagation) or stage 2 (EP); if needed: only if stage 1 shows
+  that the dendritic gates matter; pilot: 10 epochs on one seed. Every model keeps the soma's
+  gate; all but the first are two-way.}
+  \label{tab:grid}
+\end{table}
+
+\paragraph{What decides the next step.} Stage 1 on contextual EMNIST compares the soma gate
+alone with the gated two-way network.
+\begin{itemize}
+  \item \textbf{If the soma gate comes close}, the CIFAR-10 conclusion holds on a task that
+  needs dendrites too, and stage 2 (EP against backpropagation on the soma-gate and membrane
+  models) completes the story.
+  \item \textbf{If it falls well short}, dendritic nonlinearity matters. Then Proposal A is
+  rerun with a channel much stronger than the leak ($g_c\gg a$; the CIFAR-10 pilot used
+  $g_c=30$, comparable to $a$), Proposal B is built, and the gates-inside model gets the
+  per-tree solver. All three are trained by backpropagation first, then EP on the one that
+  recovers most of the gated network's accuracy.
+\end{itemize}
+
 \subsection{Motivation}
 
 In DendriNet each compartment $n$ has the shunting steady state
@@ -139,6 +222,7 @@ evaluation), run on the Kempner cluster from one commit and environment (torch 2
 No run diverged.
 
 \subsection{Results}
+\label{sec:results}
 
 \begin{table}[t]
   \centering\scriptsize

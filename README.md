@@ -4,7 +4,8 @@ Code lives in https://github.com/BeatriceMB/dendrinet-exp (library and study bra
 this repository holds the documents only.
 
 - Top level: the results section for the group report (section_resistive.tex; compile
-  preview.tex with pdflatex). Section 1.11 covers the dendritic gates: where the
+  preview.tex with pdflatex). It opens with an overview: the chain of questions, where each
+  stands, and the experiment grid (Table 1) to fill in as results arrive. Section 1.11 covers the dendritic gates: where the
   nonlinearity can sit, and what each placement means for EP.
 - technical_notes/: the full technical record, resistive_dendrites.tex (pdflatex): how two-way
   coupling was built into the library, how to use it, what changed in the code and how it was
