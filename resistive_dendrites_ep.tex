@@ -484,8 +484,9 @@ below it.
   approximation ladder: each arrow adds one approximation (\ding{172}--\ding{174}) to the
   condition on its left; the bottom row shows the two fixes of
   Sections~\ref{sec:ep-network} and~\ref{sec:genergy}. Box colours match the lines in~(c).
-  (b)~Cost of each step: geometric mean of the error ratio between the conditions with and
-  without the step, paired by seed and setting, with dendritic gates on (blue) and off
+  (b)~Cost of each step: validation error (NMSE) of the method after the arrow divided by that
+  of the method before it, as a geometric mean over runs paired by seed and setting; the two
+  bottom rows divide the final EP rules by backpropagation. Dendritic gates on (blue) and off
   (orange; the colours of Figure~\ref{fig:cifar-accuracy}), pooled over teachers, tree depths
   and both optimisers. Step \ding{172} is shown separately for networks with hidden layers
   (384 pairs per gate setting) and for single neurons (128), where no error is passed between
