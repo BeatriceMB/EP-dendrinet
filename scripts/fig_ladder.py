@@ -169,7 +169,7 @@ def draw(d, out):
            Line2D([], [], marker="o", ls="-", color=ORANGE, mfc=ORANGE, ms=4.5, label="gates off"),
            Line2D([], [], marker="o", ls="none", color="0.4", mfc="white", ms=4.5, label="interval includes 1")]
     axB.legend(handles=leg, loc="upper right", handlelength=1.5, borderaxespad=0.1, bbox_to_anchor=(1.03, 1.03))
-    head(0.005, 0.625, "b", "EP inside trees costs nothing; the broadcast\nand float32 rounding open the gap")
+    head(0.005, 0.625, "b", "EP inside trees costs nothing;\nthe scalar broadcast opens the gap")
 
     # c: by hidden layers
     C = d[d.panel == "C"]
