@@ -436,7 +436,6 @@ No run diverged.
 \begin{figure}[!tbp]
   \centering
   \includegraphics[width=\linewidth]{fig_teacher_student.pdf}\\[6pt]
-  \makebox[\linewidth][l]{\textbf{b}}\\[-2pt]
   \includegraphics[width=\linewidth]{fig_ratios.pdf}
   \caption{(a)~The teacher--student task (Section~\ref{sec:design}). The same random inputs
   drive a fixed teacher and a student of the same architecture; the student is trained, by
@@ -445,10 +444,13 @@ No run diverged.
   of 8 neurons (one population, three of its neurons, drawn) and one output neuron, and every
   neuron is a binary tree of depth 2 or 4. Standard and resistive students are each trained on
   a standard and a resistive teacher, so every model meets a teacher of its own kind and of the
-  other kind. (b)~Score of each resistive condition divided by Standard + BP on the same seed,
-  for every teacher, tree depth (d) and number of hidden populations (h); gates on. Small
-  dots: single seeds; large marks: geometric mean over 16 seeds. Log scale; below 1 favours
-  the resistive model.}
+  other kind. (b)~Validation error of each resistive condition divided by that of Standard + BP on the
+  same seed (same teacher, data and initial weights), for every teacher, optimiser, tree depth
+  and number of hidden layers; gates on. Points: geometric means over 16 seeds; bars: 95\%
+  intervals from 10\,000 bootstrap resamples of the seeds. Single seeds are not drawn (they
+  range from 0.01 to 19, the extremes in depth-4 trees with two hidden layers under Adam);
+  \code{data/fig\_ratios\_data.csv} gives each point's range. Log scale; below 1, the resistive
+  model has lower error. Script: \code{scripts/fig\_ratios.py}.}
   \label{fig:ratios}
 \end{figure}
 

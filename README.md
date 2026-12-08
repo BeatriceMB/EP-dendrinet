@@ -19,7 +19,8 @@ branches, listed in the technical notes).
 ## Provenance of the results (section numbers of the main document)
 
 - Synthetic benchmark (3.1-3.2): cluster sweep ~/runs/resistive_ablation_01 (9,424 runs,
-  commit 3ba1133, torch 2.9.1). Figures fig_ratios.pdf, fig_curves.pdf, fig_ladder.pdf; tables
+  commit 3ba1133, torch 2.9.1). Figures fig_curves.pdf (resistive_report.py) and fig_ratios.pdf
+  (`python scripts/fig_ratios.py ~/runs/resistive_ablation_01`, data/fig_ratios_data.csv); tables
   tab_main.tex, tab_ladder.tex, tab_cells.tex. Regenerate with
   studies/dendritic_depth/resistive_analyze.py and resistive_report.py on branch
   study/resistive-ep (commit c08b386).
