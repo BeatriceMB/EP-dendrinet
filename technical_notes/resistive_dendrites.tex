@@ -1,0 +1,1254 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,enumitem,xcolor,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,framerule=0.4pt,
+  rulecolor=\color{black!30},backgroundcolor=\color{black!3},xleftmargin=4pt,xrightmargin=4pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\sloppy\emergencystretch=3em
+
+\newcommand{\repo}{https://github.com/BeatriceMB/dendrinet-exp}
+\newcommand{\pin}{042bccb121a2751e8639a9e6657ffec182711a9f}
+\newcommand{\pinpop}{a93ab4713fe5ac8b295c0500f4b6f90b757d622b}
+\newcommand{\pinstudy}{4417de3477ab0034380ecbd6dcd00ae382949bf1}
+\newcommand{\pinep}{bd72998af68e3884ee6b0f896fa36c348ba9bb3e}
+\newcommand{\pingen}{9da51fb}
+\newcommand{\pinlib}{9580ddef667623f0ed803e6dd8113dcf97c8913f}
+\newcommand{\pincifargen}{f9ad31b6c2d2657eab2fa47a5d28c7742ca21da3}
+\newcommand{\rec}{src/dendritic_modeling/networks/architectures/recurrent}
+\newcommand{\src}{src/dendritic_modeling/networks/architectures/excitation_inhibition/dendritic}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Resistive (two-way) dendrites in DendriNet}
+\author{Beatrice Baldi}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.92\linewidth}{\small
+\textbf{In short.} DendriNet's dendrites are one-way: a branch drives its parent, but the
+parent never acts back on the branch. Real passive dendrites are resistors, so current
+flows both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option,
+\code{axial\_coupling: two\_way}. It is exact (it matches a full circuit solve to
+$\sim10^{-16}$), its computational cost is reported separately (Section~\ref{sec:cost}), and existing models are
+unchanged unless they turn it on. It also makes DendriNet an energy-based model, so it can
+be trained with equilibrium propagation (EP) instead of backpropagation. On a
+teacher--student benchmark (9\,424 runs), resistive DendriNet fits tasks with two-way
+structure much better than standard DendriNet and fits standard tasks equally well;
+resistive DendriNet trained with EP (no backpropagation) is on par with standard DendriNet
+trained with backpropagation; and EP's remaining gap to backpropagation comes almost
+entirely from the error signal between neurons, not from within the dendritic tree.
+Running EP across the whole network, with each connection between neurons used in both
+directions, removes the growth of that gap with depth and works with several outputs: on
+networks with 1--10 outputs and 1--3 hidden layers it trains to 9\% higher error than
+backpropagation, the same at every size (Section~\ref{sec:ep-network}). That gap comes from
+DendriNet's gates, which sit outside the energy. Putting the gates inside the energy
+(Hopfield-style) makes EP exact with gates, and EP then trains as well as backpropagation
+trains today's model (error ratio 0.99; Section~\ref{sec:genergy}). Unlike the passive
+two-way coupling, which is Kirchhoff's law, this pull back through the gate is a modeling
+choice, not biophysics. Dropping the dendritic gates while keeping the soma's costs the
+CIFAR-10 network 1.0 accuracy point (Section~\ref{sec:cifar-passive}).
+The option now also works in population networks, the builder behind the lab's MNIST and
+CIFAR-10 models, and a second option, \code{axial\_coupling\_init: matched}, starts two-way
+trees at the same effective coupling strength as one-way trees. On the paper's primary
+CIFAR-10 network (20 seeds), two-way coupling, with the default or the matched start, gives
+the same accuracy as one-way coupling and reaches its best epoch earlier
+(Section~\ref{sec:cifar}). With the gates inside the energy, training steepens the gates until the
+energy becomes multistable, and 12\% of CIFAR-10 samples do not reach a steady state. These
+are 0.46\% of the trees, held back mostly by a solver that treats a sample's trees as one
+problem; solving each tree on its own and exactly, in one pass from the tips to the soma,
+leaves 4 of 32\,768 trees unconverged on a trained checkpoint
+(Section~\ref{sec:cifar-converge}).}}
+\end{center}
+
+\section{What changes, and why}
+
+\paragraph{Standard DendriNet.} Every compartment $n$ (a branch segment or the soma) sits at
+the shunting steady state
+\begin{equation}
+  V_n=\frac{E_n+C_n}{L+E_n+I_n+G_n},\qquad C_n=\sum_k g_k u_k,\qquad G_n=\sum_k g_k,
+  \label{eq:oneway}
+\end{equation}
+with leak $L=1$, excitatory conductance $E_n=\sum_j w^{e}_{nj}x_j$ (reversal potential 1),
+inhibitory conductance $I_n=\sum_j w^{i}_{nj}x_j$ (reversal 0), and children $k$ entering
+through their axial couplings $g_k$, where $u_k$ is child $k$'s (gated) output. The parent's
+voltage never appears in a child's equation: the coupling is \emph{one-way}. A child behaves
+like a fixed voltage source, however strongly its parent is driven.
+
+\paragraph{A passive cable.} In a real dendrite the axial resistance between two
+compartments carries current in both directions, so a parent also loads its children. The
+steady state is the solution of Kirchhoff's laws on the whole tree.
+
+\paragraph{Why it matters.}
+\begin{itemize}
+  \item \textbf{Biophysics.} The voltage a branch reaches depends on what the rest of the
+  tree is doing. With DendriNet's initial weights, the soma voltage of the two models already
+  differs by 5--22\%.
+  \item \textbf{Learning without backpropagation.} A resistive tree minimises an energy (the
+  power it dissipates). Equilibrium propagation needs exactly this: nudge the soma and every
+  compartment's voltage shifts by an amount that encodes its gradient. In the one-way tree a
+  nudge at the soma reaches no dendrite, so EP gets no signal at all.
+\end{itemize}
+
+\section{The two-way equation, in a single pass}
+\label{sec:twoway}
+
+A child $k$ with total conductance $h_k=L+E_k+I_k+G_k$ (its leak, its synapses and its own
+children) is connected to its parent through $g_k$. Seen from the parent, the two are in
+series (Figure~\ref{fig:series}), so the parent sees the effective conductance
+\begin{equation}
+  g_k^{\mathrm{eff}}=\frac{g_k\,h_k}{g_k+h_k},
+  \qquad C_n=\sum_k g_k^{\mathrm{eff}}u_k,\qquad G_n=\sum_k g_k^{\mathrm{eff}}.
+  \label{eq:twoway}
+\end{equation}
+This replaces $g_k$ in \eqref{eq:oneway}. \textbf{That is the whole physical change.}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=2.4cm, every node/.style={font=\small}]
+  \node[draw, circle, minimum size=1.2cm, fill=blue!8] (c) {child $k$};
+  \node[draw, circle, minimum size=1.2cm, fill=orange!12, right=3.2cm of c] (p) {parent};
+  \draw[thick] (c) -- node[above]{axial $g_k$} (p);
+  \draw[thick] (c) -- ++(0,-1.4) node[below]{$h_k$: leak + synapses + its own children};
+  \node[right=0.6cm of p, align=left] {parent sees\\ $g_k h_k/(g_k+h_k)$};
+\end{tikzpicture}
+\caption{Seen from its parent, a child is its own total conductance $h_k$ in series with the
+axial conductance $g_k$. A strongly driven or shunted child (large $h_k$) couples almost
+fully ($g^{\mathrm{eff}}\to g$); a quiet one barely loads its parent.}
+\label{fig:series}
+\end{figure}
+
+\paragraph{One pass from the tips to the soma.} Each level also passes its total
+conductance $h$ up to its parent. Folding the tree this way (the Hines/Rall method) gives the
+\emph{exact} two-way steady state in the same single pass the one-way model already uses, so
+there is no iterative solver. If the voltages of the inner compartments are needed (EP needs
+them), one extra sweep from the soma back to the tips gives them:
+$V_k=(h_k\tilde V_k+g_kV_{\mathrm{parent}})/(h_k+g_k)$, with $\tilde V_k$ the folded voltage.
+
+\paragraph{Gates.} DendriNet's transmission gates still act on the child's output $u_k$, as
+in the one-way model. Without gates the two-way soma voltage is exactly the circuit solution.
+
+\section{How to use it}
+
+The option lives under the morphology settings. In a YAML config:
+\begin{lstlisting}
+model:
+  core:
+    morphology:
+      axial_coupling: two_way   # default: one_way (unchanged behaviour)
+\end{lstlisting}
+In Python:
+\begin{lstlisting}[language=Python]
+from dendritic_modeling.networks import DendriNet
+net = DendriNet(n_soma=8, branch_factors=[2, 2], excitatory_input_dim=32,
+                excitatory_synapses_per_branch=4, inhibitory_input_dim=32,
+                inhibitory_synapses_per_branch=2, axial_coupling="two_way")
+y = net(x, x)   # same call as before
+\end{lstlisting}
+\code{two\_way} requires shunting integration (the default). A single layer called on its
+own needs its children's conductance: \code{layer.forward\_with\_conductance(x, x\_inh,
+child\_output, child\_conductance)} returns \code{(output, total\_conductance)}.
+
+\paragraph{Population networks.} In \code{population\_network} models, both options are
+population settings, for example for every population of a layer:
+\begin{lstlisting}
+model:
+  core:
+    population_network:
+      layers:
+        - population_defaults:
+            axial_coupling: two_way        # default: one_way
+            axial_coupling_init: matched   # default: default (optional)
+\end{lstlisting}
+Two-way populations must be feedforward hierarchical rate populations in a layer that does
+not step through time; other modes raise an error.
+
+\paragraph{Matched start.} With the same weights, two-way coupling is weaker than one-way
+coupling ($g^{\mathrm{eff}}<g$). \code{axial\_coupling\_init: matched} (morphology or
+population option, two-way only) sets each coupling before training to
+$g'=g\,\bar h/(\bar h-g)$, so that $g'\bar h/(g'+\bar h)=g$, with $\bar h$ the child's total
+conductance averaged over a few training batches. Levels are matched from the tips to the
+soma. Where $\bar h$ is too small for an exact match, the coupling is set to $10g$.
+\code{dendritic-train} runs the matching before gate calibration and writes a per-level report
+to \code{axial\_coupling\_init.json} in the run folder.
+
+\section{What was modified in the library}
+
+Everything is on my fork, in two branches that build on each other. Nothing has been proposed
+to the lab repository.
+
+\subsection{Two-way coupling in dendritic trees}
+
+Branch \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
+(two commits on top of \code{develop}). The whole diff:
+\href{\repo/compare/develop...two-way-axial-coupling}{\code{compare/develop...two-way-axial-coupling}}.
+In total 14 files and about 520 added lines: roughly 40 lines of physics; the rest is
+configuration, error checks, documentation and tests. The links below are pinned to commit
+\code{042bccb}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}X@{}}
+\toprule
+File & Change \\
+\midrule
+\href{\repo/blob/\pin/\src/branch_dynamics.py\#L388-L410}{\code{branch\_dynamics.py}} (l.\,388--410) &
+\textbf{The physics.} In two-way mode the coupling current and conductance are computed from
+the share $h/(g+h)$, giving \eqref{eq:twoway}. \\
+\href{\repo/blob/\pin/\src/branch_dynamics.py\#L564-L577}{\code{branch\_dynamics.py}} (l.\,564--577) &
+\code{axial\_child\_share}: the series-conductance formula. It reuses DendriNet's sparse
+\code{BlockLinear} operator, so the fused shunting kernel and \code{efficient\_blocklinear}
+work unchanged. \\
+\href{\repo/blob/\pin/\src/dendrinet.py\#L770-L786}{\code{dendrinet.py}} (l.\,770--786) &
+\code{forward}: if no layer is two-way the original loop runs as before; otherwise each level
+passes its output \emph{and} its conductance to the next. Same for \code{forward\_levels}. \\
+\href{\repo/blob/\pin/\src/branch_layer.py\#L96-L130}{\code{branch\_layer.py}} (l.\,96--130, 1490) &
+The option, its validation, and \code{forward\_with\_conductance}. Unsupported combinations
+raise a clear error. \\
+\code{config/model.py}, \code{synapse\_config.py} &
+New field \code{axial\_coupling: str = "one\_way"}, so it works from YAML and from Python. \\
+Recurrent, population, transformer cores; local-learning recorders &
+Explicit errors if \code{two\_way} is requested (population networks are supported in the
+next branch). \\
+\href{\repo/blob/\pin/docs/dendritic_neurons.rst\#L347}{\code{docs/dendritic\_neurons.rst}} &
+Documentation of the option, with the equations. Plus a \code{CHANGELOG.md} entry and the
+regenerated options reference. \\
+\href{\repo/blob/\pin/tests/test_axial_coupling.py}{\code{tests/test\_axial\_coupling.py}} &
+16 new tests (Section~\ref{sec:checks}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Population networks and the matched start}
+
+Branch \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, four
+commits on top of the previous branch (diff:
+\href{\repo/compare/two-way-axial-coupling...two-way-population-network}{\code{compare}}):
+population support (7 files, 323 lines) and the matched start (14 files, 632 lines, of which
+about 200 are the matching module and 220 its tests). Links are pinned to commit
+\code{a93ab47}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}X@{}}
+\toprule
+File & Change \\
+\midrule
+\href{\repo/blob/\pinpop/\rec/stateful_dendrinet.py\#L795-L806}{\code{stateful\_dendrinet.py}} (l.\,795--806) &
+\textbf{Population forward.} A two-way population passes each level's output and total
+conductance to the next, as \code{DendriNet} does. \\
+\href{\repo/blob/\pinpop/\rec/stateful_dendrinet.py\#L302-L346}{\code{stateful\_dendrinet.py}} (l.\,302--346, 1029) &
+Validation: two-way needs feedforward hierarchical rate dynamics, exact gradients and a unit
+fixed leak; typed synapses, dendritic spikes, soma feedback, \code{endpoint\_tanh},
+\code{indexed\_release} and stepping raise. \\
+\href{\repo/blob/\pinpop/\rec/population_layer.py\#L245-L256}{\code{population\_layer.py}} (l.\,245--256) &
+A layer that steps through time (recurrent, delayed or with temporal state) rejects two-way
+populations. \\
+\code{ei\_config.py} &
+New population fields \code{axial\_coupling} and \code{axial\_coupling\_init}. \\
+\href{\repo/blob/\pinpop/\src/axial_coupling_init.py}{\code{axial\_coupling\_init.py}} (new) &
+\textbf{The matched start.} \code{match\_tree\_couplings} matches one tree level by level;
+\code{match\_model\_axial\_couplings} records each tree's inputs while the model runs on
+training batches and matches the trees in the order the model runs them; a broadcast keeps
+multi-GPU runs identical. \\
+\href{\repo/blob/\pinpop/src/dendritic_modeling/scripts/training/train_experiments.py\#L238-L323}{\code{train\_experiments.py}} (l.\,238--323, 1338) &
+\code{dendritic-train} matches the couplings on 3 training batches of 256 (the gate
+calibration's settings) before gate calibration; skipped for warm starts; the FSDP trainer and
+\code{presentation\_stream} reject the option. \\
+\code{branch\_layer.py}, \code{synapse\_config.py}, \code{config/model.py} &
+The option \code{axial\_coupling\_init} and its validation (\code{matched} requires
+\code{two\_way}); builders without two-way support reject it. \\
+\href{\repo/blob/\pinpop/docs/dendritic_neurons.rst\#L388}{\code{docs/dendritic\_neurons.rst}}, \code{population\_networks.rst} &
+Documentation of both options, \code{CHANGELOG.md} entries and the regenerated options
+reference. \\
+In \code{tests/}: \code{test\_population\_\allowbreak axial\_coupling.py},\newline \code{test\_axial\_coupling\_init.py} &
+18 and 11 new tests (Section~\ref{sec:checks}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{How it was checked}
+\label{sec:checks}
+\begin{itemize}
+  \item \textbf{Default unchanged:} with the option off, parameters, random streams and outputs
+  are identical to \code{develop}.
+  \item \textbf{Exact:} without gates, the two-way soma voltage matches a direct dense solve of
+  the full circuit to $\sim10^{-16}$ at tree depths 1, 2 and 4.
+  \item \textbf{Fast paths agree:} the fused shunting kernel and \code{efficient\_blocklinear}
+  give the same result as the reference path.
+  \item \textbf{Gradients:} backpropagated gradients match finite differences.
+  \item \textbf{Config:} the YAML option reaches every branch layer and round-trips.
+  \item \textbf{Errors:} invalid values and unsupported model types raise.
+  \item \textbf{Population networks:} the population forward matches the direct circuit solve
+  at depths 1, 2 and 4 and finite-difference gradients; the option reaches every branch layer
+  from the paper's CIFAR-10 config and from the lab's spatial-morphology example; stepping
+  layers and unsupported population modes raise.
+  \item \textbf{Matched start:} omitting the option leaves parameters and outputs unchanged;
+  after matching, $g'\bar h/(g'+\bar h)=g$ wherever an exact match is possible and the cap
+  holds elsewhere, for single trees and for populations inside a model; the training pipeline
+  matches the paper's CIFAR-10 config and skips warm starts. On 768 CIFAR-10 images every
+  coupling of the paper's network is matched exactly (couplings raised by a factor of 1.2--1.5).
+  \item \textbf{Agreement with existing lab code:} on one-level trees without gates, the
+  two-way soma voltage equals the lab's \code{passive\_star\_soma\_voltage} to $\sim10^{-16}$.
+  \item The library's fast test suite (8\,234 tests) passes; the only two failures also fail on
+  an unmodified \code{develop} in the same environment (file-permission tests run as root).
+\end{itemize}
+
+\section{What it enables: equilibrium propagation}
+
+Because the resistive tree minimises an energy, EP can train it: let the tree settle, inject
+a small current at the soma proportional to the output error, and update each synapse from
+its own input and the voltage change at its own compartment. No backward pass, no stored
+activations. Without gates this gives exactly the backpropagation gradient (cosine similarity
+$1.000000$); with DendriNet's gates it keeps the direction (cosine $0.96$--$0.98$) but not the
+magnitude, because the gates sit outside the energy. Across neurons, hidden cells receive
+either DendriNet's scalar error broadcast or, with EP across the whole network, the error
+returned through their own synapses (Section~\ref{sec:ep-network}). EP is study code, not
+part of the library (branch
+\href{\repo/tree/study/resistive-ep}{\code{study/resistive-ep}},
+\code{studies/dendritic\_depth/resistive\_ep.py}).
+
+One implementation detail matters: EP's update is a difference between two nudged states,
+and computed that way in single precision it loses digits to rounding (1--21\% error in the
+gradient). Because every local energy term is quadratic in the voltages, the same quantity
+has an exact closed form, (voltage $-$ reversal potential) $\times$ voltage change, which
+matches backpropagation to $2\times10^{-7}$. The results below use the closed form.
+
+\section{First results}
+\label{sec:first}
+
+\paragraph{Benchmark.} A student network learns to reproduce a teacher network of the same
+architecture (random inputs in $[0,1]^{32}$). The teacher is standard in half of the runs and
+resistive in the other half, so each model is tested on a teacher of its own kind and on one
+of the other kind. We varied 0--3 hidden layers of 8 neurons, tree depth 2 and 4, gates on
+and off, and Adam and normalised SGD. The learning rate decays to zero during training, each
+run is scored by its error over the last 3 epochs, learning rates are chosen on 3 seeds and
+results compared on 16 other, paired seeds: 9\,424 runs on the Kempner cluster.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Error ratio (paired wins) & Standard teacher & Resistive teacher & Both \\
+\midrule
+Resistive + backprop vs Standard + backprop & 1.00 (273/512) & 0.82 (343/512) & \textbf{0.91} (616/1024) \\
+Resistive + EP vs Standard + backprop & 1.12 (159/512) & 0.91 (275/512) & \textbf{1.01} (434/1024) \\
+Resistive + EP vs Resistive + backprop & 1.13 (130/512) & 1.11 (155/512) & \textbf{1.12} (285/1024) \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Ratio below 1: lower error than the comparison. Pooled over depths, hidden layers,
+gates and optimisers.}
+
+\begin{itemize}
+  \item \textbf{Resistive dendrites help when the task has two-way structure, and cost
+  nothing otherwise.} On resistive teachers the resistive model has 18\% lower error (33\%
+  under Adam); on standard teachers the two models are on par, with a small edge for the
+  resistive model in shallow trees and single neurons. So the resistive model fits standard
+  tasks as well as the standard model does, while the standard model fits resistive tasks
+  clearly worse.
+  \item \textbf{EP without backpropagation is on par with standard DendriNet trained with
+  backpropagation} (ratio 1.01 overall): worse on standard teachers, better on resistive
+  teachers under Adam (0.77).
+  \item \textbf{EP is 12\% behind backpropagation on the same model, and the gap is almost
+  entirely between neurons} (figure below).
+\end{itemize}
+
+\paragraph{Where EP's gap comes from.} Our EP rule differs from backpropagation in a few
+specific ways. To measure what each costs, we compare pairs of conditions that are identical
+except for that one difference; the ratio of their errors is its cost. Each row of the figure
+below is one such comparison:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Row & Compares (only difference) & Measures \\
+\midrule
+Gates (EP within trees) & EP with each neuron's exact error vs backprop (EP instead of
+backprop inside each tree) & whether EP within a tree loses anything; with gates on, the
+gate slopes EP ignores \\
+\addlinespace
+Scalar broadcast & EP with DendriNet's shared error vs EP with exact errors (what hidden
+neurons are told) & the cost of one shared error signal \\
+\addlinespace
+Finite nudge in float32 & EP as a difference of two nudged states vs its closed form (how
+the update is computed) & rounding error of the original implementation \\
+\addlinespace
+Totals & our EP vs backprop, with the closed form and with the finite nudge & the overall
+gap now and in the earlier runs \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each dot is the ratio of the two errors, pooled over teachers, depths, hidden layers and
+seeds: 1 means the step costs nothing, 1.15 means 15\% more error. In each row the reference
+is the more exact condition: backprop for the gates row and the totals, the preceding EP
+variant otherwise. Each step makes the gradient less exact, so ratios at or above 1 are
+expected; values slightly below 1 can still occur, because what is measured is held-out error
+after training, over a finite number of runs, with each condition's own learning rate. A step
+that costs nothing scatters around 1, as the gates row does. Blue and
+orange repeat each comparison with and without DendriNet's gates (without gates EP within a
+tree is exact in theory, the clean reference); the two panels repeat everything for Adam and
+normalised SGD.
+
+\begin{center}
+\includegraphics[width=\linewidth]{fig_ladder.pdf}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Within a tree, EP matches backpropagation} in networks with hidden layers,
+  with or without gates (ratio 1.00--1.01): the gate slopes EP misses change the size of the
+  gradient, not its direction, and both optimisers absorb that. For single neurons (no hidden
+  layers, which this row cannot include), EP with gates has 8\% higher error than backprop
+  (ratio 1.08, $p=0.001$); without gates the two match.
+  \item \textbf{The scalar error broadcast between neurons is the main cost} (14\%), growing
+  with the number of hidden layers (3\%, 16\% and 24\% for one, two and three).
+  \item \textbf{The difference form of EP adds a further, avoidable 12\%} through rounding;
+  this inflated EP's gap in earlier runs.
+\end{itemize}
+
+\paragraph{Caveat: the optimiser.} In this sweep the resistive advantage appears under Adam
+and not under normalised SGD; in two earlier sweeps with a constant learning rate it was the
+reverse (Appendix~\ref{app:earlier}). Which optimiser shows the advantage therefore depends on the training
+protocol. A follow-up sweep (Appendix~\ref{app:coupling}) shows that this is not about how the couplings learn:
+freezing them leaves the resistive model unchanged, and giving them their own step size
+reveals no advantage. It is about where they start: with default conductances the effective
+coupling $g h/(g+h)$ is weaker than the standard model's $g$, and the couplings barely move
+during training. Starting the resistive model with couplings matched to the standard model's
+effective strength lowers its error by 15\% under both optimisers, and it then beats the
+standard model under both (ratio $0.66$ under Adam, $0.87$ under normalised SGD), on
+standard teachers as well.
+
+These are small networks on a synthetic task; Section~\ref{sec:cifar} moves to a real task.
+
+\section{EP across the whole network}
+\label{sec:ep-network}
+
+\paragraph{Why.} The scalar broadcast sends hidden neurons the single output error, scaled
+by their own slope. Its cost grows with depth (3--24\%), and it is not defined when there are
+several outputs, as with CIFAR-10's ten classes. EP itself prescribes the alternative: if the
+connections between neurons act in both directions with the same weight, as the couplings
+inside a tree do, the output nudge reaches hidden neurons through those connections, and the
+whole network is one energy-based system.
+
+\paragraph{How.} After the nudge, each synapse onto the next population reads the same local
+quantity EP already uses for its own update, (voltage $-$ reversal potential) $\times$
+voltage change at its compartment, and returns it to the presynaptic neuron with the synapse's
+weight. A hidden neuron's error is the sum over the synapses it makes, times its own slope;
+its population then applies EP inside its trees with that error, and so on down the network
+(\href{\repo/blob/\pinep/studies/dendritic_depth/resistive_ep.py\#L264-L335}{\code{ep\_population\_grads}},
+\href{\repo/blob/\pinep/studies/dendritic_depth/resistive_ep.py\#L353}{\code{ep\_grads}},
+condition \code{res\_ep\_sym}). Without gates this is exactly the backpropagation gradient
+(cosine $1.0000$ with 4 outputs and 1--2 hidden layers); with gates it is EP's approximation,
+since the gates sit outside the energy. The same weight in both directions is EP's
+assumption (``weight transport''), which a biological neuron would need some mechanism to
+satisfy.
+
+\paragraph{Sweep.} The teacher--student task with 1, 4 or 10 output neurons (the score is the
+error averaged over outputs), 1--3 hidden layers of 8 neurons, depth-2 and depth-4 trees,
+both teachers, Adam and normalised SGD, gates on, and the strict protocol (learning rate chosen
+on 3 seeds, 16 evaluation seeds): 216 configurations, 3\,456 evaluation runs (cluster sweep
+\code{resistive\_bp\_vs\_ep\_01}, commit \code{bd72998}). Three conditions, all on the
+resistive student: backpropagation, EP inside trees with exact errors between neurons
+(\code{res\_ep\_exact}), and EP across the whole network (\code{res\_ep\_sym}).
+
+\paragraph{Results.}
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Error ratio (wins), pooled & EP across network vs BP & EP inside trees vs BP & across vs inside \\
+\midrule
+All (1\,152 pairs) & 1.09 (27\%) & 1.03 (40\%) & 1.06 (36\%) \\
+1 / 4 / 10 outputs & 1.09 / 1.09 / 1.09 & 1.01 / 1.03 / 1.04 & 1.08 / 1.05 / 1.05 \\
+1 / 2 / 3 hidden layers & 1.09 / 1.09 / 1.09 & 1.03 / 1.03 / 1.02 & 1.05 / 1.06 / 1.07 \\
+Adam / normalised SGD & 1.13 / 1.05 & 1.01 / 1.04 & 1.12 / 1.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Geometric-mean error ratio over paired runs; wins: share of pairs in which the first
+condition has lower error. All pooled differences except across vs inside under normalised
+SGD ($p=0.19$) have $p<0.01$.}
+
+\begin{itemize}
+  \item \textbf{EP across the whole network trains to 9\% higher error than backpropagation},
+  and the gap is the same with 1, 4 or 10 outputs and with 1, 2 or 3 hidden layers. The scalar
+  broadcast's gap grew from 3\% to 24\% over the same hidden layers (single output,
+  Section~\ref{sec:first}), so EP across neurons removes the depth problem and extends EP
+  to several outputs.
+  \item \textbf{The remaining gap comes from the gates}: 3\% inside the trees, and 6\% more in
+  the errors passed between neurons, which also leave out the gates' slopes.
+  \item \textbf{The between-neuron cost appears only under Adam} ($1.12$; under normalised SGD
+  $1.00$). This is an observation without a tested explanation; one possibility is that Adam's
+  per-parameter scaling magnifies small systematic errors in the hidden neurons' gradients.
+\end{itemize}
+A sweep without gates was considered and dropped: without gates all three conditions compute
+the same gradient (checked directly, cosine $1.0000$), so it could only confirm that, not move
+the question forward.
+
+\section{Gates inside the energy}
+\label{sec:genergy}
+
+\paragraph{Why.} EP's remaining 9\% comes from the gates. Two fixes remove it: drop the gates
+(the network stays resistive and becomes fully energy-based), or bring them inside the
+energy. Dropping them would be acceptable only if they did not matter for accuracy; on
+CIFAR-10, removing the dendritic gates while keeping the soma's costs 1.0 point
+(Section~\ref{sec:cifar-passive}). This section builds the second fix.
+
+\paragraph{The model.} Today the gate sits between a child and its parent: the child settles
+at $V_k$, the parent is driven by $r_k(V_k)$, and nothing acts back through the gate, so the
+network has no energy. Here the coupling term of the energy passes through the gate:
+\begin{equation}
+  E(V)=\sum_n \tfrac12\big[L V_n^2+E_n(V_n-1)^2+I_nV_n^2\big]
+      +\sum_k \tfrac12\, g_k\,\big(V_{\mathrm{parent}(k)}-r_k(V_k)\big)^2 .
+\end{equation}
+The parent is driven by the gated child, as in DendriNet, and the model lets the parent pull
+the child back through the gate's slope: $\partial E/\partial V_k$ contains
+$-g_k r_k'(V_k)\,(V_{\mathrm{parent}}-r_k(V_k))$. This is the standard construction of
+energy-based networks for EP (units interact through $\rho(s)$). With $r=$ identity it is
+exactly the two-way resistive tree. The soma's own gate is the neuron's output and stays
+outside the energy; EP nudges through it.
+
+\paragraph{A modeling choice, not biophysics.} The two kinds of reciprocity in this document
+have different status. In the passive tree it is physical: an axial resistor carries the
+current $g_k\,(V_p - V_k)$, equal and opposite at its two ends, so the conductance matrix is
+symmetric and the steady state minimises an energy by Kirchhoff's laws alone. A gated
+transmission is active. Biophysically it is closer to a dependent source, which is not
+reciprocal, and no channel supplies the exact back-pull
+$-g_k\, r_k'(V_k)\,\bigl(V_p - r_k(V_k)\bigr)$ that the gated energy prescribes. Putting the
+gate inside the energy is therefore a modeling choice, of the same kind as the symmetric
+synapses that EP across the whole network assumes between neurons
+(Section~\ref{sec:ep-network}). Its payoff is measured: with the gates outside the energy,
+where the forward drive is gated and the backward pull passive, EP keeps the direction of the
+gradient (cosine 0.96--0.98) and trains to 9\% higher error than backpropagation; with the
+pull through the gate it is exact. The two-state switching of Section~\ref{sec:cifar-ep} also
+comes from this choice: with the gates outside the energy the steady state is unique.
+
+\paragraph{Solving it.} The steady state is now nonlinear, so there is no single-pass fold.
+It is found by Newton steps, each an exact solve of the tree-structured system (one pass from
+the tips to the soma and one back), with a Gauss--Newton step wherever the Hessian is not
+positive definite and backtracking on the energy. It converges in 4--9 steps. Training uses
+EP's small-nudge limit, which for this model equals backpropagation (implicit
+differentiation at the steady state). Code: study branch, commit \code{\pingen},
+\href{\repo/blob/\pingen/studies/dendritic_depth/resistive_energy.py}{\code{resistive\_energy.py}}
+(energy and solver; \code{ep\_network\_grads} for genuine EP across the whole network),
+condition \code{res\_genergy}. It reuses the library population's synapses, couplings and
+gates; only the steady state is computed differently.
+
+\paragraph{Checks.}
+\begin{itemize}
+  \item \textbf{Genuine EP equals backpropagation with gates on, across the whole network}:
+  two nudged relaxations with finite nudges, centred difference, errors passed between
+  neurons through their own synapses; cosine $1.00000000$, relative difference below
+  $10^{-8}$, with 4 outputs, 0--2 hidden layers and depth 2--4 (float64). With the gates
+  outside the energy the cosine was 0.96--0.98.
+  \item The implicit gradient matches finite differences of the loss to $\sim10^{-9}$.
+  \item The earlier conditions are unchanged (bit-identical to the previous commit).
+\end{itemize}
+
+\paragraph{Sweep.} The same grid as Section~\ref{sec:ep-network} (both teachers, depth 2 and
+4, 1--3 hidden layers, 1, 4 and 10 outputs, Adam and normalised SGD, gates on, strict
+protocol), condition \code{res\_genergy} only: 72 configurations, 1\,152 evaluation runs
+(cluster folder \code{resistive\_genergy\_01}, commit \code{9da51fb}). They are paired with the
+backpropagation and EP runs of \code{resistive\_bp\_vs\_ep\_01}, which used identical code for
+those conditions and the same seeds.
+
+\paragraph{Results.}
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Gated-energy model, exact EP, vs: & BP, gates outside & EP, gates outside \\
+\midrule
+All (1\,152 pairs) & 0.99 (49\%), $p=0.83$ & 0.91 (74\%) \\
+1 / 4 / 10 outputs & 0.96 / 1.00 / 1.01 & 0.88 / 0.92 / 0.93 \\
+1 / 2 / 3 hidden layers & 1.02 / 0.97 / 0.98 & 0.94 / 0.89 / 0.90 \\
+Adam / normalised SGD & 1.03 / 0.95 & 0.91 / 0.91 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Geometric-mean error ratio over paired runs (share of pairs in which the
+gated-energy model has lower error). Against EP with gates outside every pooled difference has
+$p<10^{-11}$.}
+\begin{itemize}
+  \item \textbf{The gap is closed.} EP on the gated-energy model trains to the same error as
+  backpropagation on today's model (ratio 0.99), with 1--10 outputs and 1--3 hidden layers,
+  where EP with the gates outside was 9\% worse.
+  \item \textbf{Not better than backpropagation overall.} Two single-seed pilots had suggested
+  lower error; across the sweep the model is slightly better under normalised SGD (0.95) and
+  slightly worse under Adam (1.03).
+  \item \textbf{Cost:} about 4--8$\times$ backpropagation per run on CPU, because the steady
+  state takes 4--9 Newton steps instead of one pass.
+\end{itemize}
+
+\subsection*{In the library: \code{gate\_placement: energy} and an EP training strategy}
+\label{sec:genergy-lib}
+
+To run this on CIFAR-10 the gated-energy model and EP are now part of the library (branch
+\href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, commit
+\code{9580dde}). Both are opt-in; defaults are unchanged.
+\begin{itemize}
+  \item \textbf{Model option} \code{gate\_placement: energy} (with \code{axial\_coupling:
+  two\_way}), for trees and population networks
+  (\href{\repo/blob/\pinlib/\src/gated_energy.py}{\code{gated\_energy.py}}). The forward pass
+  is the Newton solver above, in batched form on CPU or GPU; gradients come from implicit
+  differentiation (one extra tree solve, no graph through the Newton steps), so
+  \code{dendritic-train} trains it with ordinary backpropagation. Checks: with identity gates
+  it equals the library's two-way tree to $10^{-16}$; values and gradients equal the study
+  code (\code{resistive\_energy.py}) exactly; gradients match finite differences.
+  \item \textbf{EP training strategy.} Set with \code{strategy:} \code{equilibrium\_propagation}
+  (code:
+  \href{\repo/blob/\pinlib/src/dendritic_modeling/training/strategies/equilibrium_propagation.py}{\code{equilibrium\_propagation.py}}).
+  Every gated-energy tree learns by genuine EP: the error at its soma output nudges the energy
+  in two further relaxations ($+\beta$ and $-\beta$), and each parameter's update is the
+  centred difference of its energy derivative; read at the tree's inputs, the same difference
+  is the error passed to the neurons below. The MLP readout learns by backpropagation, which
+  delivers the error to the somata. Options \code{beta} (default 0.01, applied to the soma
+  error scaled to a largest entry of 1) and \code{phase\_dtype}.
+  \item \textbf{Precision matters for EP.} The two nudged states differ by order $\beta$. In
+  float32 that difference is lost to rounding: on the CIFAR-10 population EP's updates were
+  off by 26\% at $\beta=0.01$ and by 200\% at $\beta=0.001$. Running only the two nudged
+  relaxations in float64 (the default, \code{phase\_dtype: float64}) brings EP on the float32
+  network to within $5\times10^{-7}$ of the exact gradient for any $\beta\le0.01$, so EP and
+  backpropagation train the same model with the same updates up to $O(\beta^2)$.
+  \item \textbf{Cost on CPU} (CIFAR-10 population, batch 256, one training step):
+  backpropagation through the gated-energy model about 1.6$\times$ the current two-way model;
+  EP about 2$\times$ backpropagation on the same model. On CIFAR-10 after training the cost is
+  much higher (Section~\ref{sec:cifar-ep}).
+\end{itemize}
+
+\section{A real task: CIFAR-10}
+\label{sec:cifar}
+
+\paragraph{Setup and why.} The first real-task test uses the lab paper's primary CIFAR-10
+shunting network, unchanged: 64 neurons with [3,3,3,3] trees, 40 excitatory and 10 inhibitory
+contacts per compartment, a 64--32--16--10 MLP readout, Adam at 0.002, at most 2000 epochs
+with patience 150, the paper's data split. It is trained through the library's own training
+command (\code{dendritic-train}) with one-way and with two-way coupling, on the paper's 20
+primary seeds (0--19), one A100 GPU per run (about 15--25 minutes each). The two configs
+differ only in \code{axial\_coupling}; both also report test accuracy at the end. The study
+files are on branch \href{\repo/tree/study/resistive-cifar}{\code{study/resistive-cifar}},
+folder \href{\repo/tree/\pinstudy/studies/resistive_cifar}{\code{studies/resistive\_cifar/}}.
+
+\paragraph{Results.} The third condition, two-way with \code{axial\_coupling\_init:
+matched}, is described below the tables.
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+20 seeds & One-way & Two-way, default start & Two-way, matched start \\
+\midrule
+Test accuracy & 51.61\% [51.42, 51.79] & 51.61\% [51.40, 51.83] & 51.66\% [51.44, 51.88] \\
+Test log-likelihood & $-1.391$ & $-1.392$ & $-1.390$ \\
+Best epoch (mean) & 330 & 233 & 247 \\
+Time per epoch (median) & 2.77 s & 2.83 s & 2.86 s \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Paired difference & Test accuracy (pp) & Best epoch \\
+\midrule
+Two-way default $-$ one-way & $+0.00$ [$-0.26$, $+0.26$], 9/20 & $-97$ [$-168$, $-28$] \\
+Two-way matched $-$ one-way & $+0.05$ [$-0.25$, $+0.36$], 10/20 & $-83$ [$-167$, $+1$] \\
+Two-way matched $-$ two-way default & $+0.05$ [$-0.30$, $+0.40$], 10/20 & $+14$ [$-53$, $+82$] \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small 95\% intervals: seed bootstrap (10\,000 resamples) for accuracies, paired seed
+bootstrap for differences, as in the paper; $k$/20: seeds in which the first condition is
+more accurate.}
+
+\begin{itemize}
+  \item \textbf{Reproduction.} One-way reaches 51.61\%, the paper's value for this network
+  (51.6\%), so the current library and configs reproduce the paper.
+  \item \textbf{Accuracy is unchanged} by two-way coupling: any effect larger than about a
+  quarter of a percentage point is excluded.
+  \item \textbf{Two-way reaches its best validation loss earlier}: about 100 epochs with
+  the default start ($p=0.02$) and about 80 with the matched start (interval just reaching
+  zero), at 2--3\% more time per epoch, so it needs less training time overall.
+  \item \textbf{Two-way changes the computation.} On seed 0, running the trained two-way
+  network with one-way coupling lowers its test accuracy from 51.1\% to 44.8\%, and running
+  the trained one-way network with two-way coupling lowers it from 51.1\% to 47.9\%; soma
+  outputs change by about 20\%. Each network adapts to its own coupling and reaches the same
+  accuracy.
+  \item \textbf{Two-way starts under-coupled here too.} On CIFAR-10 images the effective
+  coupling is 0.60, 0.77, 0.79 and 0.70 of the one-way value from the tips to the soma, at
+  initialisation and after training; the couplings change by less than 10\% during training,
+  as in the synthetic task.
+\end{itemize}
+
+\paragraph{The matched start.} On the synthetic task, starting two-way trees at the
+one-way coupling strength turned a tie into a clear advantage (Appendix~\ref{app:coupling}).
+The same CIFAR-10 network was therefore also trained with \code{axial\_coupling\_init:
+matched}, on the same 20 seeds. Every coupling was matched exactly (all four levels, all
+seeds; couplings raised by a factor of 1.2--1.5). This compares one-way and two-way coupling
+at the same average effective strength. On CIFAR-10 it changes nothing measurable: matched
+two-way is as accurate as one-way ($+0.05$ pp) and as default two-way ($+0.05$ pp), with
+intervals of about $\pm0.3$ pp. The synthetic-task effect of the start therefore does not
+carry over to this network, whose 64 neurons feed a trained MLP readout and whose accuracy may
+be limited by other factors (input contacts, readout), not by how the trees couple.
+
+\subsection*{EP on CIFAR-10: first runs, and why the model became multistable}
+\label{sec:cifar-ep}
+
+\paragraph{Runs.} Two more configurations use the same network, data split and protocol
+(branch \code{study/resistive-cifar}, commit \code{f9ad31b}):
+\begin{itemize}
+  \item \code{cifar\_primary\_shunting\_two\_way\_genergy.yaml}: gates inside the energy,
+  trained by backpropagation (implicit differentiation);
+  \item \code{cifar\_primary\_shunting\_two\_way\_genergy\_ep.yaml}: the same model trained by
+  EP ($\beta=0.01$, nudged phases in float64; readout by backpropagation).
+\end{itemize}
+So far each has run once: seed 0, 10 epochs, one A100 (folder \code{runs/cifar\_timing\_02}).
+The 20-seed comparison has not been started.
+
+\paragraph{Results so far.} EP learns as backpropagation does on the same model: the
+validation losses track each other epoch by epoch.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Validation loss after epoch & 1 & 5 & 10 & Time per epoch \\
+\midrule
+Gated energy, backpropagation & 2.051 & 1.702 & 1.593 & $\approx$65 s \\
+Gated energy, EP & 2.051 & 1.696 & 1.595 & $\approx$100 s \\
+Two-way, gates outside (earlier runs) & & & & 2.8 s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both are far too slow to run as they are. At the typical length of the two-way runs (about
+390 epochs, up to 850), one run would take 7--15 h with backpropagation and 11--24 h with
+EP. The cause is the steady state. Before training, Newton reaches it in 4 steps for every
+sample. After 10 epochs it needs a median of 22 steps, and 12\% of the test samples have not
+converged after 50, so most batches run all 50.
+
+\paragraph{Why the model became multistable.} Hold a child compartment's parent fixed at
+$V_p$. As a function of the child's voltage $V$, the child's part of the energy is
+\[
+  E_k(V) = \tfrac12\, a\,(V - c/a)^2 + \tfrac12\, g\,\bigl(V_p - r(V)\bigr)^2 + \text{const},
+  \qquad
+  E_k''(V) = a + g\, r'(V)^2 - g\,\bigl(V_p - r(V)\bigr)\, r''(V),
+\]
+with $a$ the compartment's own conductance (leak plus synapses), $c$ its synaptic current,
+$g$ its coupling and $r$ its gate. The own term is a parabola centred on what the synapses
+alone would set, $c/a$. The coupling term asks the gated output $r(V)$ to agree with the
+parent. With a steep gate, $r$ is nearly a step at its midpoint $b$, so the coupling term is
+nearly flat on either side of $b$ and changes sharply across it. A parabola plus a smoothed
+step has two minima once the step is steep and tall enough. The compartment then has two
+stable states: one near its own input $c/a$, and one across the gate's midpoint, where its
+output agrees with the parent. It acts as a switch. The behaviour resembles a dendritic
+plateau potential, but the mechanism differs: plateaus come from the negative slope
+conductance of NMDA or calcium channels, while here the second state exists because the model
+pulls the child back through its gate's slope (Section~\ref{sec:genergy}). With the gates
+outside the energy the back-pull is passive and there is a single steady state.
+
+Only the last term of $E_k''$ can make it negative. The Gauss--Newton part ($a + g r'^2$,
+together with the child--parent coupling) is always positive definite. Since
+$|V_p - r| \le 1$ and $|r''| \le \tfrac{2}{3\sqrt3}\, m^2 \approx 0.385\, m^2$ for the
+parametric tanh gate with slope $m$, the energy is convex in every compartment whenever
+\[
+  \kappa = \frac{0.385\; g\, m^2}{a} < 1 .
+\]
+The curvature that breaks convexity grows with the square of the gate's slope, and only
+linearly with the coupling.
+
+\paragraph{What training changed.} Measured on 512 test images at the start and after 10
+epochs:
+
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & Start & Backprop, epoch 10 & EP, epoch 10 \\
+\midrule
+Gate slope $m$ (5th / 50th / 95th pct.) & 1.5 & 2.3--2.6 / 3.6--4.1 / 5.8--8.1 & similar \\
+Coupling $g$ (dendrite / next to soma) & 10.0 / 16.3 & 9.8--10.9 / 16.0--16.9 & similar \\
+$\kappa$, median (95th percentile) & 0.31 (0.53) & 2.1 (6.2) & 2.1 (6.2) \\
+Compartments with $\kappa > 1$ & 0.3\% & 83\% & 83\% \\
+Compartments with $E_k'' < 0$ at the free state & 0 & $\le$0.07\% & $\le$0.1\% \\
+Samples whose Hessian is not positive definite & 0 & 9.4\% & 9.0\% \\
+Free phase not converged in 50 Newton steps & 0 & 12.3\% & 11.9\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The gate slopes drive it. Both learning rules steepened the gates from 1.5 to about 4, with
+a tail up to 8, most of all at the level next to the soma; the couplings barely moved.
+Because backpropagation and EP did the same, this is what learning does on this task, not an
+artefact of EP. At the start the energy is convex in all but 0.3\% of compartments; after 10
+epochs the bound fails for 83\%. Few compartments have negative curvature where they settle.
+But about 9\% of samples have a Hessian that is not positive definite at the end of the free
+phase, and these are mostly the unconverged ones: the solver is stuck on non-convex
+stretches between minima.
+
+\paragraph{Consequences.}
+\begin{itemize}
+  \item \textbf{Unconverged samples still contribute to the updates.} Neither the implicit
+  backpropagation path nor the EP strategy leaves them out, so about 12\% of each batch gives
+  an update taken at a point that is not an equilibrium, which is not the gradient of
+  anything. Leaving them out would bias training toward the easy samples, so the fraction
+  must be reported too.
+  \item \textbf{Which minimum is reached is partly arbitrary.} The free phase starts from
+  $c/a$ in every compartment. Starting the same samples from 0, 1 or random voltages reaches
+  a different minimum for 50--80\% of them. Usually only about 3 of the 5\,184 compartments
+  at the branch ends differ, but the soma output can change by up to 0.9. A small weight
+  update can then move a sample into another basin. Its loss would jump, and neither EP nor
+  implicit differentiation sees the jump. These checks do not measure how often that happens
+  during training.
+  \item \textbf{The size of the nudge is not the problem here.} If the $+\beta$ and $-\beta$
+  relaxations ended in different basins, the centred difference would be meaningless. At
+  samples whose free phase converged, the nudged states follow the linear prediction
+  $2\beta\, r'\,\delta V$ (departures in 0\% of samples with backpropagation, 0.4\% with EP).
+  At unconverged samples they depart in 27--36\%, equally at $\beta=0.01$ and
+  $\beta=0.001$. The cause is nudging a state that had not finished relaxing.
+  \item \textbf{EP's update at this checkpoint} differs from a float64 reference by about
+  10\% (median over parameters), independently of $\beta$, for the same reason.
+\end{itemize}
+
+\subsection*{Why the free phase does not converge, and how to make it converge}
+\label{sec:cifar-converge}
+
+\paragraph{Where the 12\% comes from.} The 64 trees of the population are independent
+problems: no term of the energy couples two trees. The solver (\code{relax} in
+\code{gated\_energy.py}) nevertheless treats a sample's 64 trees as one problem, and takes
+three decisions once per sample: whether the Hessian is positive definite (if one
+compartment of one tree is not, all 64 trees take Gauss--Newton steps), how far to step
+(a tree whose step raises the energy halves the step of all 64), and whether the sample has
+converged (all 7\,744 compartments must have). On the backpropagation checkpoint after 10
+epochs (seed 0, the first 512 test images, the model's own float32 solver, which reproduces
+the 12.3\% above):
+\begin{itemize}
+  \item The 12.3\% of samples that do not converge contain 150 of the 32\,768 trees (0.46\%)
+  that do not. Of these 63 samples, 21 contain one such tree, 17 two, 13 three and 12 four
+  to six.
+  \item Two-thirds of the 150 trees have a positive definite Hessian at step 50 and still
+  take steps of $4\times10^{-4}$ (median; the tolerance is $10^{-5}$): other trees in the
+  same sample hold them back.
+  \item Rounding is not the cause: the same solver in float64 leaves 13.9\% of samples
+  (522 trees) unconverged.
+\end{itemize}
+The trees that are genuinely hard start on the wrong side of a switch: from $c/a$ they have to
+cross a non-convex stretch, where the solver takes Gauss--Newton steps. Gauss--Newton uses
+$a + g\,r'^2$ as the curvature, which overestimates it exactly where the true curvature is
+negative, so the steps are short and the tree crawls across.
+
+\paragraph{Solving each tree on its own.} Taking the three decisions per tree (here by
+reshaping each level from (batch, width) to (batch\,$\times$\,64, width/64) and calling
+\code{relax} unchanged) leaves 36 trees unconverged after 50 steps (6.6\% of samples) and 1
+after 200 (0.2\%). It changes no equation: the minimum reached differs in 0.09\% of trees
+(soma output by at most 0.19), and no prediction changes. The trees that remain are those
+crossing a non-convex stretch: at step 50, 86\% of them have a Hessian that is not positive
+definite.
+
+\paragraph{Solving each tree exactly, in one pass.} Each compartment interacts only with its
+parent and its children, so the minimum over a whole tree can be found exactly by passing
+one function per compartment from the tips to the soma. For compartment $k$, with children
+$\mathrm{ch}(k)$, let
+\[
+  F_k(V) = \tfrac12\, a_k\,(V - c_k/a_k)^2 + \sum_{j\in\mathrm{ch}(k)} m_j(V),
+  \qquad
+  m_k(V_p) = \min_{V}\Bigl[\,F_k(V) + \tfrac12\, g_k\,\bigl(V_p - r_k(V)\bigr)^2\Bigr].
+\]
+$m_k(V_p)$ is the lowest energy that $k$'s subtree can reach when $k$'s parent sits at $V_p$;
+it is everything the parent needs to know about that subtree. At the soma,
+$V_{\mathrm{soma}}^* = \arg\min F_{\mathrm{soma}}$, and a pass back to the tips sets each
+$V_k^*$ to the minimiser in $m_k$ at its parent's $V_p^*$. Nothing is iterated, and there is no
+starting state.
+
+With identity gates every $F_k$ is a parabola, with curvature $h_k$ and its minimum at the
+folded voltage $\tilde V_k$, and then
+\[
+  m_k(V_p) = \tfrac12\,\frac{g_k h_k}{g_k + h_k}\,\bigl(V_p - \tilde V_k\bigr)^2 + \text{const}.
+\]
+This is the single-pass fold of Section~\ref{sec:twoway}: passing $h_k$ and $\tilde V_k$ up the
+tree is passing this parabola, which two numbers describe, and the extra sweep back to the
+tips is the pass back. With gates inside the energy, $m_k$ is no longer a parabola, so it is
+passed up as its values on a grid of $K$ voltages, together with the minimiser at each, and
+the pass back reads the minimisers off. A few Newton steps then take every compartment from
+the grid to the exact minimum: each starts in its final basin, where the Hessian is positive
+definite. Since $r_k$ is monotone, substituting $s = r_k(V)$ shows that $m_k$ is the Moreau
+envelope of $F_k\circ r_k^{-1}$ with parameter $1/g_k$; on the grid it is the lower envelope of
+$K$ parabolas, which can be computed in $O(K)$ per compartment (the brute-force minimum used
+below costs $O(K^2)$).
+
+\paragraph{What the parent sees: a curve instead of a conductance.} Where $k$'s best response
+$V_k^*(V_p)$ is unique,
+\[
+  m_k'(V_p) = g_k\,\bigl(V_p - r_k(V_k^*)\bigr),
+  \qquad
+  m_k''(V_p) = g_k\Bigl(1 - \frac{d\,r_k(V_k^*)}{dV_p}\Bigr) \;\le\; g_k .
+\]
+The first is the pull of the subtree on its parent, the second its slope. With identity
+gates they are the axial current of Ohm's law across $g_k$ and the subtree's input
+conductance: a passive subtree is an ohmic load, a straight current--voltage line of slope
+$g_k h_k/(g_k+h_k)$. With gates inside the energy, $g_k\,(V_p - r_k(V_k^*))$ is the model's
+coupling term, not a current that any channel carries (Section~\ref{sec:genergy}). The
+model's conductances are unchanged; what changes is how a subtree appears to its parent. A
+gated subtree presents a nonlinear coupling curve: its slope depends on $V_p$, becomes
+negative once the gate is steep enough, and the curve jumps where the subtree switches between
+its two stable states. The shape resembles the current--voltage curves of dendrites with
+plateau potentials, but it comes from the modeling choice, not from a channel mechanism. Newton's elimination from the tips
+(\code{tree\_solve}) computes exactly this slope at the current voltages,
+$g_k - g_k^2 r_k'^2/D_k$ with $D_k$ the child's pivot. It sees only the tangent to the curve
+at one point, which is why it stalls where the slope is negative or the curve jumps; the
+exact pass uses the whole curve.
+
+\paragraph{The exact pass on the checkpoint.} Same checkpoint and images, each tree on its
+own; grid on $[-0.25, 1.25]$ (the free-phase voltages lie in $[0.005, 0.975]$); followed by
+at most 50 Newton steps.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Free phase & Unconverged & Unconverged & Newton steps per tree \\
+ & trees (of 32\,768) & samples (of 512) & (median / 99th pct.) \\
+\midrule
+Per sample, from $c/a$ (current) & 150 & 12.3\% & -- \\
+Per tree, from $c/a$ & 36 & 6.6\% & 5 / 21 \\
+Per tree, from $c/a$, 200 steps & 1 & 0.2\% & -- \\
+Exact pass, $K=32$, then Newton & 14 & 2.7\% & -- \\
+Exact pass, $K=64$, then Newton & 4 & 0.8\% & 3 / 5 \\
+Exact pass, $K=128$, then Newton & 2 & 0.4\% & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Near ties are what is left.} The 4 trees still unconverged with $K=64$ end
+  within $2\times10^{-4}$ to $2\times10^{-3}$ of the energy of another minimum, closer than
+  the grid separates.
+  \item \textbf{The global minimum is often not the one reached from $c/a$.} The exact pass
+  finds a lower minimum in 778 trees (2.4\%; 814 with $K=128$). In 26 trees (17 with
+  $K=128$) it ends in a minimum higher by at most 0.02 (0.003): near ties again.
+  \item \textbf{This changes the network's function.} Soma outputs change by more than 0.01
+  in 1.45\% of trees (by up to 0.89), in at least one tree of 56\% of samples, and 14 of 512
+  predictions change. Without retraining, accuracy on these images goes from 39.5\% to
+  40.0\%, within noise.
+  \item \textbf{Cost.} The brute-force pass with $K=64$ takes 94\,s for the 512 samples on 2
+  CPU threads, plus 17\,s of Newton steps, against 16\,s for the current solver's 50 steps.
+  The slowest tree in a sample needs a median of 5 Newton steps instead of 20. The cost on a
+  GPU, where the grid step is one batched reduction, has not been measured.
+\end{itemize}
+
+\paragraph{Next.} Nothing has been changed in the library yet. The plan keeps the switches,
+the fourth option considered before, and gives that model what it needs: a well-defined free
+phase (the global minimum of each tree) and a solver that reaches it.
+\begin{enumerate}
+  \item \textbf{Each tree on its own, by default.} \code{relax} takes the positive
+  definiteness check, the step halving and the convergence test per tree. The model is the
+  same, and the nudged phases of EP, which also call \code{relax}, benefit as well. Check:
+  the same minima as now wherever both converge.
+  \item \textbf{The exact pass, as an opt-in setting} that starts the free phase from the
+  exact pass instead of $c/a$: the two passes on a grid ($K=64$ here; $K=128$ halves the near
+  ties), batched and processed in chunks, since the tip level alone holds batch $\times$
+  5\,184 $\times K\times K$ values for the brute-force minimum, then Newton steps. The nudged
+  phases continue from the free state with Newton and do not redo the global pass, so the
+  $+\beta$ and $-\beta$ states stay in the free state's basin. Logged every epoch: $m$, $g$,
+  $\kappa$, convergence and near ties. Checks: with identity gates the pass reproduces the
+  two-way fold (\ref{eq:twoway}); on small trees it matches brute-force minimisation.
+  \item \textbf{Runs.} A 10-epoch timing run on an A100 (seed 0) for the cost of the pass;
+  if it is affordable, the 20-seed comparison of the gated-energy model trained by
+  backpropagation and by EP, with the exact pass against the current free phase, reporting
+  the unconverged fraction, accuracy and time per epoch. If the grid step dominates, the
+  $O(K)$ lower envelope replaces the brute-force minimum.
+\end{enumerate}
+What stays open:
+\begin{itemize}
+  \item The exact pass changes the model: the free state becomes each tree's global minimum,
+  not the minimum reached from $c/a$. It has to be trained and compared, not swapped into a
+  trained network.
+  \item The global minimum can still jump between basins as the weights change. The loss
+  then jumps, and neither EP nor implicit differentiation sees it. This comes with keeping
+  the switches; how often it happens during training has to be measured and reported.
+  \item Near ties are genuinely ambiguous; the fraction of trees with one should be
+  reported.
+\end{itemize}
+Set aside: leaving unconverged samples out of the update (not needed once they converge, and
+it would bias training toward the easy samples), and bounding the gate slope to keep
+$\kappa < 1$ (it changes the model to suit the solver).
+
+\subsection*{Membrane channels, the soma-gate control, and EP on the passive model}
+\label{sec:cifar-passive}
+
+\paragraph{Why another model.} Gates inside the energy make EP exact only by letting each
+parent pull its child back through the gate's slope, a current no channel carries
+(Section~\ref{sec:genergy}), and on CIFAR-10 they made the energy multistable
+(Section~\ref{sec:cifar-ep}). A nonlinearity that keeps EP exact without that pull has to
+act inside a compartment: a membrane current that depends only on the compartment's own
+voltage always has an energy (its integral), and it changes only the diagonal of the
+Hessian, so the links stay passive and reciprocal. This was tested in parallel with the
+solver analysis above.
+
+\paragraph{Membrane channels} (\code{gate\_placement: membrane}, library commit
+\code{557c008}). Every link is a passive conductance and every dendritic compartment carries a
+trainable rectifying current
+\[
+  I_c(V) = \tfrac{g_c}{2}\Bigl(V - \tfrac{s(V) - s(0)}{m}\Bigr), \qquad
+  s(V) = \sqrt{1 + m^2 (V - \theta)^2},
+\]
+an open conductance $g_c$ below the threshold $\theta$ that shuts above it (like an inward
+rectifier), with sharpness $m$. Its slope lies between 0 and $g_c$ for every voltage, so the
+energy is strictly convex for any parameters: one minimum, reached by the same Newton tree
+solve. The dendritic gates are removed; the soma's gate stays the output. Thresholds are
+calibrated before training so that each compartment's knee sits at its median drive. On
+CIFAR-10 (3 seeds) every sample converged in about 6 Newton steps throughout training, at
+9.8\,s per epoch (3.5 times the two-way model). Accuracy was 50.01\% [49.33, 50.45], 1.05
+points below the gated two-way network. Training switched most channels off: in the seed-0
+checkpoint most thresholds moved below 0, where the channel carries almost no current, and
+only 16--26\% of compartments have a knee that the inputs cross.
+
+\paragraph{The soma-gate control.} The membrane model keeps the soma's gate, so its control
+is the two-way network with passive dendrites and only the soma's gate (\code{membrane\_channel\_conductance: 0}, commit
+\code{d8035c2}), 20 seeds. Its dendrites are linear, so the steady state is one linear tree
+solve.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_cifar_accuracy.pdf}
+\caption{CIFAR-10, the paper's primary network. (A) Test accuracy of each model: dots are
+seeds, bars means with 95\% seed-bootstrap intervals; middle, the paired difference from the
+paper's one-way model; right, the epoch of the best validation loss. (B) The paired difference
+that each change makes. EP had finished 10 of 20 seeds and the membrane pilot has 3. Script:
+\code{studies/resistive\_cifar/plot\_accuracy.py}.}
+\label{fig:cifar-accuracy}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{The dendritic gates add about one point.} Passive dendrites with the soma's
+  gate reach 50.58\% [50.35, 50.81]; the gated two-way network is 1.03 points [0.73, 1.33]
+  above them, better in 18 of 20 seeds (Fig.~\ref{fig:cifar-accuracy}).
+  \item \textbf{The membrane channels add nothing measurable} over the soma's gate:
+  $-0.44$ points [$-1.63$, $+0.45$] (3 seeds).
+\end{itemize}
+On CIFAR-10 without convolutions, this network computes mostly with compartmentalised
+shunting and one nonlinearity at the soma; active dendritic nonlinearity is worth about one
+point. That is a statement about this task, in line with the paper's own finding that
+dendritic structure changes clean CIFAR-10 accuracy by a couple of points at most. It is not a
+statement about dendritic nonlinearity in general: in the clustering paper the Poirazi
+nonlinearity is essential on its covariance task.
+
+\paragraph{EP on the passive model.} Because its energy is quadratic and the soma's gate sits
+outside it, the soma-gate model is trained exactly by EP with cheap relaxations: the free and
+both nudged phases converge in 2 Newton steps for every sample. On the trained seed-0 model
+EP's update differs from the exact gradient by 1.4\% at $\beta=0.01$, 0.12\% at 0.003 and
+0.013\% at 0.001: the centred estimate's bias, which grows as training steepens the soma's gate
+(slopes up to 75). The runs therefore use $\beta=0.001$, with the nudged phases in float64. An
+EP run takes about 5\,h. With 10 of 20 seeds finished, EP reaches 50.38\% [50.13, 50.60],
+$-0.11$ points [$-0.52$, $+0.29$] from backpropagation on the same seeds and model, better in 4 of 10:
+no difference so far. The comparison is provisional until the 20 seeds are in.
+
+\paragraph{Next, in both directions.} Two questions remain, and they have different homes.
+\begin{itemize}
+  \item \textbf{EP against backpropagation.} On CIFAR-10 this is the passive soma-gate model,
+  20 seeds each (EP running). It is exact EP on a model that is 1 point below the gated
+  network.
+  \item \textbf{Whether dendritic nonlinearity matters, and whether EP can train it.} Clean
+  CIFAR-10 cannot show it, so the test moves to the paper's contextual task
+  (Section~2.9 of the paper): a corrupted EMNIST Balanced character (gain 0.05--20 and
+  brightness-dependent noise) and a cue for one of 32 shifts, target $(c+s) \bmod 47$; two
+  E/I layers of 192 E and 72 I neurons with [3,2] trees. There the paper's shunting tree beats a
+  tuned additive tree by 3.3 points and a matched MLP by 6.5. Stage 1 trains, by
+  backpropagation and with the paper's protocol, the one-way model, the two-way model, the
+  soma-gate control and the membrane model (10 seeds each; branch
+  \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, commit
+  \code{754826f}; the gates are calibrated on the training stream before training, as in the
+  paper). If the soma-gate control falls well short of the gated network there, dendritic
+  nonlinearity matters, and the gated-energy route of
+  Section~\ref{sec:cifar-converge} (each tree on its own, the exact pass) is the way to train it
+  by EP. If it does not, EP against backpropagation on the passive model is the clean result.
+  Stage 2 (EP) needs the EP strategy inside the presentation-stream trainer that this task
+  uses.
+  \item \textbf{Figures.} Results are being redrawn in the paper's figure style
+  (Fig.~\ref{fig:cifar-accuracy}). The paper's robustness protocol (its Fig.~4: noise and gain
+  applied to trained networks) needs no training and can run on the 20 one-way and 20 two-way
+  CIFAR-10 networks already trained.
+\end{itemize}
+
+\section{Limitations and next steps}
+\begin{itemize}
+  \item Feedforward trees and feedforward population networks; recurrent, stepped and
+  transformer cores raise an error.
+  \item CIFAR-10: two-way coupling leaves the primary network's accuracy unchanged, with
+  either start (Section~\ref{sec:cifar}). Next, the paper's Fig.~2G/H comparison across tree
+  shapes ([120], [10,11], [8,2,6], [3,3,3,3]) and input routing, one-way against two-way.
+  \item A fused GPU kernel for two-way coupling, to reduce its cost (Section~\ref{sec:cost}).
+  \item Coupling initialisation: the matched start is now a library option. Matched
+  two-way and one-way models have the same average effective coupling, so their comparison
+  is at equal strength; a one-way model given the same (larger) raw couplings would show
+  whether one-way accuracy depends on coupling strength at all.
+  \item EP across the whole network works on the synthetic task (Section~\ref{sec:ep-network}),
+  and putting the gates inside the energy makes it exact with gates
+  (Section~\ref{sec:genergy}), matching backpropagation. On CIFAR-10 the dendritic gates are worth
+  1.0 point over passive dendrites with the soma's gate (Section~\ref{sec:cifar-passive}). The gated-energy model and an EP training strategy are now in the library
+  (Section~\ref{sec:genergy-lib}). On CIFAR-10, EP tracks backpropagation over the first 10
+  epochs, but training steepens the gates until the energy becomes multistable, which makes
+  the steady state slow and partly arbitrary (Section~\ref{sec:cifar-ep}); the 12\% of samples that do not converge come mostly from a solver that treats a sample's 64 trees as one problem, and solving each tree on its own and exactly, in one pass from the tips to the soma, leaves 4 of 32\,768 trees unconverged on a trained checkpoint (Section~\ref{sec:cifar-converge}). In parallel, a passive model with only the soma's gate, which EP trains exactly and cheaply, comes within 1 point of the gated network on CIFAR-10, and EP against backpropagation on it is running; whether dendritic nonlinearity matters is moving to the paper's contextual EMNIST task (Section~\ref{sec:cifar-passive}). The study code also contains variants without weight transport (fixed
+  random or Kolen--Pollack feedback weights), which strictly are no longer EP; they are not
+  part of these results.
+    \item Exact EP rests on two assumptions that passive biophysics does not provide: symmetric
+  synapses between neurons (Section~\ref{sec:ep-network}) and, in the gated-energy model, the
+  pull of each parent on its child through the gate's slope (Section~\ref{sec:genergy}). Only
+  the passive axial coupling is reciprocal physically.
+  \item Morphology ablations (no tree, tree shapes, lesions).
+  \item Nothing has been proposed to the lab repository yet; all work is on my fork.
+\end{itemize}
+
+\section{Computational cost (preliminary)}
+\label{sec:cost}
+
+These numbers describe the current implementation and will be updated after work on a
+fused GPU kernel for two-way coupling.
+
+Median wall-clock time, same model and weights, alternating the two settings to avoid drift
+(script \code{studies/dendritic\_depth/resistive\_bench.py}); 256 inputs, 64 somata (32 at
+depth 6). CPU: 2 threads, batch 256. GPU: one NVIDIA A100, batch 256 and 4096.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rlcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{CPU, batch 256} & \multicolumn{2}{c}{A100, batch 256} & \multicolumn{2}{c}{A100, batch 4096} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Depth & \code{efficient\_blocklinear} & Fwd & Fwd+bwd & Fwd & Fwd+bwd & Fwd & Fwd+bwd \\
+\midrule
+2 & off & $1.12$ & $1.21$ & $1.24$ & $1.27$ & $1.24$ & $1.26$ \\
+2 & on  & $1.12$ & $1.19$ & $1.14$ & $1.20$ & $1.13$ & $1.20$ \\
+4 & off & $1.15$ & $1.38$ & $1.26$ & $1.29$ & $1.27$ & $1.41$ \\
+4 & on  & $1.06$ & $1.24$ & $1.15$ & $1.22$ & $1.19$ & $1.28$ \\
+6 & off & $1.27$ & $1.46$ & $1.26$ & $1.30$ & $1.42$ & $1.58$ \\
+6 & on  & $1.11$ & $1.25$ & $1.15$ & $1.23$ & $1.21$ & $1.34$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Ratios are two-way time over one-way time. With the library's optimised path
+(\code{efficient\_blocklinear}, used by the lab's configs), two-way coupling costs
+15--20\% more for the forward pass and 20--35\% more for training on a GPU, rising with tree
+depth as the computation grows. At these sizes the GPU is still partly overhead-bound; the
+remaining cost is mainly an extra sparse summation per level and its memory traffic, which a
+fused single-pass kernel could largely remove.
+
+\section*{Where to find everything}
+\begin{itemize}
+  \item Library change, trees: \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
+  (diff: \href{\repo/compare/develop...two-way-axial-coupling}{\code{compare}}).
+  \item Library change, population networks, matched start, gates inside the energy
+  (\code{gate\_placement}) and the \code{equilibrium\_propagation} strategy:
+  \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}
+  (diff: \href{\repo/compare/two-way-axial-coupling...two-way-population-network}{\code{compare}}).
+  \item CIFAR-10 study: \href{\repo/tree/study/resistive-cifar}{\code{study/resistive-cifar}},
+  folder \code{studies/resistive\_cifar/} (\code{configs/} with the one-way, two-way, matched,
+  ungated, gated-energy and gated-energy EP configs, the membrane, soma-gate and soma-gate EP
+  configs, \code{cluster/train.sbatch}, \code{collect.py}, \code{plot\_accuracy.py} for
+  Fig.~\ref{fig:cifar-accuracy}, \code{README.md} with the cluster commands).
+  \item Membrane channels and the soma-gate control (\code{gate\_placement: membrane},
+  \code{membrane\_channel\_conductance: 0}): library branch
+  \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, commits
+  \code{557c008} and \code{d8035c2}.
+  \item Contextual EMNIST study:
+  \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, folder
+  \code{studies/resistive\_context/} (four configs, \code{calibrate.py},
+  \code{cluster/train.sbatch}, \code{collect.py}, \code{README.md}).
+  \item EP, sweep, analysis, figures, benchmark:
+  \href{\repo/tree/study/resistive-ep}{\code{study/resistive-ep}}, folder
+  \code{studies/dendritic\_depth/} (\code{resistive\_ep.py}, \code{resistive\_sweep.py},
+  \code{resistive\_analyze.py}, \code{resistive\_report.py}, \code{resistive\_bench.py});
+  EP across the whole network and multi-output tasks from commit \code{bd72998}; gates inside
+  the energy (\code{resistive\_energy.py}, condition \code{res\_genergy}) from commit
+  \code{9da51fb}.
+  \item Free-phase convergence analysis and the exact pass (Section~\ref{sec:cifar-converge}):
+  not yet in the repository.
+\end{itemize}
+
+
+\appendix
+\section{Earlier runs}
+\label{app:earlier}
+Two earlier sweeps used an older protocol: constant learning rate, score = error at the last
+epoch, learning rate chosen on one seed, 8 seeds, gates on only, 1\,248 runs each, and EP in
+its difference form. They were run locally and on the cluster with the same code and seeds;
+they differ in detail because small numerical differences between torch versions grow over
+training and that protocol is sensitive to them.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Comparison & Run & Standard teacher & Resistive teacher & Both \\
+\midrule
+Resistive + BP vs Standard + BP & local   & 0.86 (87/128) & 0.76 (88/128) & 0.81 (175/256) \\
+                                & cluster & 0.95 (73/128) & 0.75 (91/128) & 0.84 (164/256) \\
+\quad under normalised SGD      & local   & 0.77 (48/64)  & 0.66 (50/64)  & 0.71 (98/128) \\
+                                & cluster & 0.83 (47/64)  & 0.71 (49/64)  & 0.77 (96/128) \\
+\quad under Adam                & local   & 0.97 (39/64)  & 0.87 (38/64)  & 0.92 (77/128) \\
+                                & cluster & 1.08 (26/64)  & 0.79 (42/64)  & 0.92 (68/128) \\
+\addlinespace
+Resistive + EP vs Standard + BP & local   &               &               & 0.94 (156/256) \\
+                                & cluster &               &               & 0.99 (136/256) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All three sweeps agree that resistive DendriNet beats standard DendriNet overall with
+backpropagation and that EP is close to standard DendriNet with backpropagation. In the older
+sweeps the resistive model also won on standard teachers, but only under normalised SGD with
+a constant learning rate; with the decaying learning rate this disappears, and the advantage
+moves to Adam.
+
+\section{Couplings: frozen, own step size, matched start}
+\label{app:coupling}
+The follow-up sweep reran Standard + BP and Resistive + BP (reproducing the main run's
+gates-on results exactly) together with three variants, with gates on and otherwise the main
+protocol (5\,952 runs). \emph{Frozen}: both models' couplings keep their initial values.
+\emph{Own step size} (normalised SGD only): couplings and the other parameters are
+normalised separately. \emph{Matched start}: the resistive model's couplings are set to
+$g'=gh/(h-g)$, so that its effective coupling $g'h/(g'+h)$ equals the standard model's $g$,
+with $h$ the child's total conductance averaged over the training inputs. The effective
+coupling cannot exceed $h$, so at the two levels nearest the tips, where $h$ is small, the
+coupling is capped at $10g$ and reaches only 20--57\% of the target; all levels above match
+exactly.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Error ratio (paired wins) & Optimiser & Standard teacher & Resistive teacher & Both \\
+\midrule
+Resistive vs Standard (reference)    & Adam & 0.98 (71/128)  & 0.62 (114/128) & 0.78 (185/256) \\
+                                     & nSGD & 1.03 (67/128)  & 1.03 (56/128)  & 1.03 (123/256) \\
+\quad both frozen                    & Adam & 0.96 (83/128)  & 0.59 (116/128) & 0.75 (199/256) \\
+                                     & nSGD & 1.08 (50/128)  & 1.13 (40/128)  & 1.10 (90/256) \\
+\quad both with own step size        & nSGD & 0.99 (68/128)  & 0.98 (53/128)  & 0.98 (121/256) \\
+Matched-start Resistive vs Standard  & Adam & 0.88 (94/128)  & 0.49 (126/128) & 0.66 (220/256) \\
+                                     & nSGD & 0.91 (91/128)  & 0.84 (86/128)  & 0.87 (177/256) \\
+\addlinespace
+Resistive: frozen vs learned         & Adam & 1.00 (56/128)  & 1.03 (49/128)  & 1.02 (105/256) \\
+                                     & nSGD & 1.00 (70/128)  & 0.97 (69/128)  & 0.98 (139/256) \\
+Resistive: matched vs default start  & Adam & 0.90 (70/128)  & 0.79 (108/128) & 0.85 (178/256) \\
+                                     & nSGD & 0.89 (104/128) & 0.82 (95/128)  & 0.85 (199/256) \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Pooled over depths and hidden layers; ratio below 1: the first model has lower
+error.}
+
+Learning the couplings hardly matters for the resistive model, and separate normalisation
+does not reveal an advantage, so the optimiser split is not a problem of coupling gradients.
+The matched start helps under both optimisers and gives the resistive model an advantage on
+standard teachers too. Matched resistive and standard models have the same average
+effective coupling (less near the tips, where the match is capped), so this comparison is at
+equal strength; whether the standard model itself depends on coupling strength has not been
+tested. The paper's CIFAR-10 network is also under-coupled at the default start, though less
+(effective coupling 60--79\% of $g$ per level); there an exact match is possible at every
+level, and it does not change accuracy (Section~\ref{sec:cifar}).
+
+\end{document}
