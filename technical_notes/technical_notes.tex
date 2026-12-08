@@ -1,0 +1,331 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,enumitem,xcolor,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,framerule=0.4pt,
+  rulecolor=\color{black!30},backgroundcolor=\color{black!3},xleftmargin=4pt,xrightmargin=4pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\setcounter{tocdepth}{2}
+\sloppy\emergencystretch=3em
+
+\newcommand{\repo}{https://github.com/BeatriceMB/dendrinet-exp}
+\newcommand{\pin}{2fc7e636b139ed4f6821f6ab99dc2905b3a90438}
+\newcommand{\pinpop}{9243c2897c434b1b690591573063911da4d0138a}
+\newcommand{\pinstudy}{1a022b497ddf169726a5350d679da159aadf5ee8}
+\newcommand{\pinep}{5af5ab615a2cd4d0f5258772f9434de9f23556ef}
+\newcommand{\pingen}{e74a213}
+\newcommand{\pinlib}{54b7fb6899a3d4277d1220809f5b3691240a147b}
+\newcommand{\pincifargen}{c88583c248b0d09d2cbfc7f1083533cc635f8e75}
+\newcommand{\rec}{src/dendritic_modeling/networks/architectures/recurrent}
+\newcommand{\src}{src/dendritic_modeling/networks/architectures/excitation_inhibition/dendritic}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Resistive dendrites and EP in DendriNet:\\ code, usage and provenance}
+\author{Beatrice Baldi}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Companion to \emph{Resistive dendrites and equilibrium propagation in DendriNet}
+(\code{resistive\_dendrites\_ep.tex} in this repository), which has the model, the
+experiments and the results. This note lists where everything is, how to turn the options on,
+what was changed in the library, and how it was checked. All code is on my fork,
+\href{\repo}{\code{BeatriceMB/dendrinet-exp}}; nothing has been proposed to the lab
+repository.
+
+\tableofcontents
+
+\section{Where to find everything}
+\label{sec:where}
+\begin{itemize}
+  \item \textbf{Documents}: this repository (\code{BeatriceMB/EP-dendrinet}): the main
+  document, the tables and figures it includes, \code{data/} with the analysis output of every
+  sweep, and these notes.
+  \item \textbf{Library, two-way trees}: branch
+  \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
+  (diff: \href{\repo/compare/develop...two-way-axial-coupling}{\code{compare}}).
+  \item \textbf{Library, everything since}: branch
+  \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}
+  (diff: \href{\repo/compare/two-way-axial-coupling...two-way-population-network}{\code{compare}}):
+  population networks and the matched start; gates inside the energy
+  (\code{gate\_placement: energy}) and the \code{equilibrium\_propagation} strategy (commit
+  \code{54b7fb6}); membrane channels (\code{gate\_placement: membrane}, commit \code{ec43220})
+  and the soma-gate model (\code{membrane\_channel\_conductance: 0}, commits \code{7a0dde1} and
+  \code{6509b3c}); EP in the presentation-stream trainer used by contextual EMNIST
+  (\code{strategies.presentation\_stream.equilibrium\_propagation}, commit \code{9fe193a}).
+  \item \textbf{Synthetic benchmark} (EP, sweeps, analysis, figures, benchmark): branch
+  \href{\repo/tree/study/resistive-ep}{\code{study/resistive-ep}}, folder
+  \code{studies/dendritic\_depth/} (\code{resistive\_ep.py}, \code{resistive\_sweep.py},
+  \code{resistive\_analyze.py}, \code{resistive\_report.py}, \code{resistive\_bench.py}); EP
+  across the whole network and multi-output tasks from commit \code{5af5ab6}
+  (\href{\repo/blob/\pinep/studies/dendritic_depth/resistive_ep.py\#L264-L335}{\code{ep\_population\_grads}},
+  \href{\repo/blob/\pinep/studies/dendritic_depth/resistive_ep.py\#L353}{\code{ep\_grads}},
+  condition \code{res\_ep\_sym}); gates inside the energy from commit \code{e74a213}
+  (\href{\repo/blob/\pingen/studies/dendritic_depth/resistive_energy.py}{\code{resistive\_energy.py}}:
+  energy, solver, \code{ep\_network\_grads}; condition \code{res\_genergy}).
+  \item \textbf{CIFAR-10 study}: branch
+  \href{\repo/tree/study/resistive-cifar}{\code{study/resistive-cifar}}, folder
+  \href{\repo/tree/\pinstudy/studies/resistive_cifar}{\code{studies/resistive\_cifar/}}:
+  \code{configs/} (one-way, two-way, matched, gated-energy and gated-energy EP, membrane,
+  soma-gate and soma-gate EP), \code{cluster/train.sbatch}, \code{collect.py},
+  \code{plot\_accuracy.py} (the accuracy figure, commit \code{c5d3689}) and \code{README.md}
+  with the cluster commands.
+  \item \textbf{Contextual EMNIST study}: branch
+  \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, folder
+  \code{studies/resistive\_context/}: six configurations (one-way, two-way, soma-gate,
+  membrane; soma-gate and membrane trained by EP, commit \code{6011171}),
+  \code{calibrate.py} (gate and channel calibration on the training stream),
+  \code{cluster/train.sbatch}, \code{collect.py}, \code{README.md}.
+  \item \textbf{Run folders} (Kempner cluster, \code{\textasciitilde/runs/}):
+  \code{resistive\_ablation\_01} (main synthetic sweep, commit \code{3ba1133}),
+  \code{resistive\_bp\_vs\_ep\_01} (EP across the network, \code{5af5ab6}),
+  \code{resistive\_genergy\_01} (gates inside the energy, \code{e74a213}),
+  \code{resistive\_coupling\_01} (coupling sweep, \code{23f7f6b}),
+  \code{resistive\_sweep\_01} (earlier sweep), \code{cifar\_primary\_01} (all CIFAR-10 runs),
+  \code{cifar\_timing\_02} (gated-energy pilots), \code{context\_timing\_01} and
+  \code{context\_stage1\_01} (contextual EMNIST).
+  \item \textbf{Not yet in a repository}: the free-phase convergence analysis and the exact
+  pass of the main document's Section~4.3.
+\end{itemize}
+
+\section{How to use it}
+
+The option lives under the morphology settings. In a YAML config:
+\begin{lstlisting}
+model:
+  core:
+    morphology:
+      axial_coupling: two_way   # default: one_way (unchanged behaviour)
+\end{lstlisting}
+In Python:
+\begin{lstlisting}[language=Python]
+from dendritic_modeling.networks import DendriNet
+net = DendriNet(n_soma=8, branch_factors=[2, 2], excitatory_input_dim=32,
+                excitatory_synapses_per_branch=4, inhibitory_input_dim=32,
+                inhibitory_synapses_per_branch=2, axial_coupling="two_way")
+y = net(x, x)   # same call as before
+\end{lstlisting}
+\code{two\_way} requires shunting integration (the default). A single layer called on its
+own needs its children's conductance: \code{layer.forward\_with\_conductance(x, x\_inh,
+child\_output, child\_conductance)} returns \code{(output, total\_conductance)}.
+
+\paragraph{Population networks.} In \code{population\_network} models, both options are
+population settings, for example for every population of a layer:
+\begin{lstlisting}
+model:
+  core:
+    population_network:
+      layers:
+        - population_defaults:
+            axial_coupling: two_way        # default: one_way
+            axial_coupling_init: matched   # default: default (optional)
+\end{lstlisting}
+Two-way populations must be feedforward hierarchical rate populations in a layer that does
+not step through time; other modes raise an error.
+
+\paragraph{Matched start.} With the same weights, two-way coupling is weaker than one-way
+coupling ($g^{\mathrm{eff}}<g$). \code{axial\_coupling\_init: matched} (morphology or
+population option, two-way only) sets each coupling before training to
+$g'=g\,\bar h/(\bar h-g)$, so that $g'\bar h/(g'+\bar h)=g$, with $\bar h$ the child's total
+conductance averaged over a few training batches. Levels are matched from the tips to the
+soma. Where $\bar h$ is too small for an exact match, the coupling is set to $10g$.
+\code{dendritic-train} runs the matching before gate calibration and writes a per-level report
+to \code{axial\_coupling\_init.json} in the run folder.
+
+\paragraph{Gates inside the energy, membrane channels and EP.} Population options (with
+\code{axial\_coupling: two\_way}):
+\begin{lstlisting}
+population_defaults:
+  axial_coupling: two_way
+  gate_placement: energy          # or: membrane (default: outside)
+  membrane_channel_conductance: 30.0   # membrane only; 0 = no channels (soma gate only)
+\end{lstlisting}
+Train every such tree by EP, with the standard loop:
+\begin{lstlisting}
+training:
+  main:
+    strategy: equilibrium_propagation
+    strategies:
+      equilibrium_propagation:
+        beta: 0.01          # nudge strength
+        phase_dtype: float64
+\end{lstlisting}
+or inside the presentation-stream loop that contextual EMNIST uses:
+\begin{lstlisting}
+training:
+  main:
+    strategy: presentation_stream
+    strategies:
+      presentation_stream:
+        equilibrium_propagation: {beta: 0.001}   # {} for the defaults
+\end{lstlisting}
+In code, \code{set\_equilibrium\_propagation(model, beta, phase\_dtype="float64")} in
+\code{gated\_energy.py} switches a model's trees to EP (\code{beta=None} switches them back).
+
+\section{What was modified in the library}
+
+Everything is on my fork, in two branches that build on each other. Nothing has been proposed
+to the lab repository.
+
+\subsection{Two-way coupling in dendritic trees}
+
+Branch \href{\repo/tree/two-way-axial-coupling}{\code{two-way-axial-coupling}}
+(two commits on top of \code{develop}). The whole diff:
+\href{\repo/compare/develop...two-way-axial-coupling}{\code{compare/develop...two-way-axial-coupling}}.
+In total 14 files and about 520 added lines: roughly 40 lines of physics; the rest is
+configuration, error checks, documentation and tests. The links below are pinned to commit
+\code{2fc7e63}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}X@{}}
+\toprule
+File & Change \\
+\midrule
+\href{\repo/blob/\pin/\src/branch_dynamics.py\#L388-L410}{\code{branch\_dynamics.py}} (l.\,388--410) &
+\textbf{The physics.} In two-way mode the coupling current and conductance are computed from
+the share $h/(g+h)$, giving $g_k^{\mathrm{eff}}=g_kh_k/(g_k+h_k)$. \\
+\href{\repo/blob/\pin/\src/branch_dynamics.py\#L564-L577}{\code{branch\_dynamics.py}} (l.\,564--577) &
+\code{axial\_child\_share}: the series-conductance formula. It reuses DendriNet's sparse
+\code{BlockLinear} operator, so the fused shunting kernel and \code{efficient\_blocklinear}
+work unchanged. \\
+\href{\repo/blob/\pin/\src/dendrinet.py\#L770-L786}{\code{dendrinet.py}} (l.\,770--786) &
+\code{forward}: if no layer is two-way the original loop runs as before; otherwise each level
+passes its output \emph{and} its conductance to the next. Same for \code{forward\_levels}. \\
+\href{\repo/blob/\pin/\src/branch_layer.py\#L96-L130}{\code{branch\_layer.py}} (l.\,96--130, 1490) &
+The option, its validation, and \code{forward\_with\_conductance}. Unsupported combinations
+raise a clear error. \\
+\code{config/model.py}, \code{synapse\_config.py} &
+New field \code{axial\_coupling: str = "one\_way"}, so it works from YAML and from Python. \\
+Recurrent, population, transformer cores; local-learning recorders &
+Explicit errors if \code{two\_way} is requested (population networks are supported in the
+next branch). \\
+\href{\repo/blob/\pin/docs/dendritic_neurons.rst\#L347}{\code{docs/dendritic\_neurons.rst}} &
+Documentation of the option, with the equations. Plus a \code{CHANGELOG.md} entry and the
+regenerated options reference. \\
+\href{\repo/blob/\pin/tests/test_axial_coupling.py}{\code{tests/test\_axial\_coupling.py}} &
+16 new tests (Section~\ref{sec:checks}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Population networks and the matched start}
+
+Branch \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, four
+commits on top of the previous branch (diff:
+\href{\repo/compare/two-way-axial-coupling...two-way-population-network}{\code{compare}}):
+population support (7 files, 323 lines) and the matched start (14 files, 632 lines, of which
+about 200 are the matching module and 220 its tests). Links are pinned to commit
+\code{9243c28}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}X@{}}
+\toprule
+File & Change \\
+\midrule
+\href{\repo/blob/\pinpop/\rec/stateful_dendrinet.py\#L795-L806}{\code{stateful\_dendrinet.py}} (l.\,795--806) &
+\textbf{Population forward.} A two-way population passes each level's output and total
+conductance to the next, as \code{DendriNet} does. \\
+\href{\repo/blob/\pinpop/\rec/stateful_dendrinet.py\#L302-L346}{\code{stateful\_dendrinet.py}} (l.\,302--346, 1029) &
+Validation: two-way needs feedforward hierarchical rate dynamics, exact gradients and a unit
+fixed leak; typed synapses, dendritic spikes, soma feedback, \code{endpoint\_tanh},
+\code{indexed\_release} and stepping raise. \\
+\href{\repo/blob/\pinpop/\rec/population_layer.py\#L245-L256}{\code{population\_layer.py}} (l.\,245--256) &
+A layer that steps through time (recurrent, delayed or with temporal state) rejects two-way
+populations. \\
+\code{ei\_config.py} &
+New population fields \code{axial\_coupling} and \code{axial\_coupling\_init}. \\
+\href{\repo/blob/\pinpop/\src/axial_coupling_init.py}{\code{axial\_coupling\_init.py}} (new) &
+\textbf{The matched start.} \code{match\_tree\_couplings} matches one tree level by level;
+\code{match\_model\_axial\_couplings} records each tree's inputs while the model runs on
+training batches and matches the trees in the order the model runs them; a broadcast keeps
+multi-GPU runs identical. \\
+\href{\repo/blob/\pinpop/src/dendritic_modeling/scripts/training/train_experiments.py\#L238-L323}{\code{train\_experiments.py}} (l.\,238--323, 1338) &
+\code{dendritic-train} matches the couplings on 3 training batches of 256 (the gate
+calibration's settings) before gate calibration; skipped for warm starts; the FSDP trainer and
+\code{presentation\_stream} reject the option. \\
+\code{branch\_layer.py}, \code{synapse\_config.py}, \code{config/model.py} &
+The option \code{axial\_coupling\_init} and its validation (\code{matched} requires
+\code{two\_way}); builders without two-way support reject it. \\
+\href{\repo/blob/\pinpop/docs/dendritic_neurons.rst\#L388}{\code{docs/dendritic\_neurons.rst}}, \code{population\_networks.rst} &
+Documentation of both options, \code{CHANGELOG.md} entries and the regenerated options
+reference. \\
+In \code{tests/}: \code{test\_population\_\allowbreak axial\_coupling.py},\newline \code{test\_axial\_coupling\_init.py} &
+18 and 11 new tests (Section~\ref{sec:checks}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Gates inside the energy, membrane channels and EP}
+
+Branch \href{\repo/tree/two-way-population-network}{\code{two-way-population-network}}, from
+commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
+\begin{itemize}
+  \item \textbf{\code{gate\_placement: energy}}
+  (\href{\repo/blob/\pinlib/\src/gated_energy.py}{\code{gated\_energy.py}}). The forward pass is
+  the Newton solver on the tree, batched on CPU or GPU; gradients come from implicit
+  differentiation (one extra tree solve, no graph through the Newton steps), so
+  \code{dendritic-train} trains it with ordinary backpropagation.
+  \item \textbf{\code{gate\_placement: membrane}} (commit \code{ec43220}): passive links and a
+  trainable rectifying channel per dendritic compartment (\code{RectifyingChannel}); the
+  thresholds are calibrated on training batches by \code{dendritic-train}
+  (\code{membrane\_channel\_init.json}) or, for streamed tasks, by the study's
+  \code{calibrate.py}. \code{membrane\_channel\_conductance: 0} installs no channels (commits
+  \code{7a0dde1}, \code{6509b3c}).
+  \item \textbf{EP strategy}
+  (\href{\repo/blob/\pinlib/src/dendritic_modeling/training/strategies/equilibrium_propagation.py}{\code{equilibrium\_propagation.py}}):
+  an autograd function whose forward pass is the free phase and whose backward pass runs the
+  two nudged relaxations (in float64 by default) and returns the centred difference of each
+  parameter's energy derivative, and the error at the tree's inputs. Options \code{beta}
+  (default 0.01, applied to the soma error scaled to a largest entry of 1) and
+  \code{phase\_dtype}.
+  \item \textbf{EP in the presentation-stream trainer} (commit \code{9fe193a}): the option
+  \code{strategies.presentation\_stream.equilibrium\_propagation}, sharing its option checks,
+  model check and set-up with the strategy above.
+  \item Documentation in \code{docs/dendritic\_neurons.rst} (gate placement, membrane
+  channels), \code{docs/training\_strategies.rst} (equilibrium propagation),
+  \code{CHANGELOG.md} and the regenerated options reference.
+\end{itemize}
+
+\section{How it was checked}
+\label{sec:checks}
+\begin{itemize}
+  \item \textbf{Default unchanged:} with the option off, parameters, random streams and outputs
+  are identical to \code{develop}.
+  \item \textbf{Exact:} without gates, the two-way soma voltage matches a direct dense solve of
+  the full circuit to $\sim10^{-16}$ at tree depths 1, 2 and 4.
+  \item \textbf{Fast paths agree:} the fused shunting kernel and \code{efficient\_blocklinear}
+  give the same result as the reference path.
+  \item \textbf{Gradients:} backpropagated gradients match finite differences.
+  \item \textbf{Config:} the YAML option reaches every branch layer and round-trips.
+  \item \textbf{Errors:} invalid values and unsupported model types raise.
+  \item \textbf{Population networks:} the population forward matches the direct circuit solve
+  at depths 1, 2 and 4 and finite-difference gradients; the option reaches every branch layer
+  from the paper's CIFAR-10 config and from the lab's spatial-morphology example; stepping
+  layers and unsupported population modes raise.
+  \item \textbf{Matched start:} omitting the option leaves parameters and outputs unchanged;
+  after matching, $g'\bar h/(g'+\bar h)=g$ wherever an exact match is possible and the cap
+  holds elsewhere, for single trees and for populations inside a model; the training pipeline
+  matches the paper's CIFAR-10 config and skips warm starts. On 768 CIFAR-10 images every
+  coupling of the paper's network is matched exactly (couplings raised by a factor of 1.2--1.5).
+  \item \textbf{Agreement with existing lab code:} on one-level trees without gates, the
+  two-way soma voltage equals the lab's \code{passive\_star\_soma\_voltage} to $\sim10^{-16}$.
+  \item \textbf{Gates inside the energy:} with identity gates the model equals the library's
+  two-way tree to $10^{-16}$; values and gradients equal the study code
+  (\code{resistive\_energy.py}) exactly; implicit gradients match finite differences.
+  \item \textbf{EP:} with the nudged phases in float64, EP on the float32 CIFAR-10 population is
+  within $5\times10^{-7}$ of the exact gradient for any $\beta\le0.01$; one EP training step
+  equals one backpropagation step; on the full-size contextual EMNIST soma-gate and membrane
+  models EP's gradients match backpropagation's to $10^{-6}$ and $10^{-5}$; one epoch of the
+  presentation-stream trainer gives the same parameters with EP and with backpropagation.
+  \item \textbf{Membrane channels:} 12 tests in \code{tests/test\_membrane\_channels.py}.
+  \item The library's fast test suite (8\,234 tests) passes; the only two failures also fail on
+  an unmodified \code{develop} in the same environment (file-permission tests run as root).
+\end{itemize}
+
+\end{document}
