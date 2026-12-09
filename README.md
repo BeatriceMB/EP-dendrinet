@@ -27,6 +27,21 @@ branches, listed in the technical notes).
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
   analysed together with the previous sweep; data/analysis_gates_in_energy.txt.
+- Tree shape and the learning rule (3.5): three sweeps on branches study/tree-shape-rules and
+  study/genergy-shapes (paper Fig. 2G/H shapes, 4x4 crossed teachers and students).
+  - Default start: ~/runs/shape_sweep_01 (9,920 runs plus 1,984 matched-start two-way runs,
+    commit 86c752d); data/analysis_shape_default_start.txt, data/analysis_shape_coupling.txt,
+    data/selected_lr_shape_default_start.json.
+  - Matched start: ~/runs/shape_sweep_02_matched (7,936 runs, commit 73c8ffd);
+    data/analysis_shape_matched_start.txt, data/shape_best_student_matched_start.txt,
+    data/shape_gradient_alignment.txt, data/selected_lr_shape_matched_start.json.
+  - Gates inside the energy, matched start: ~/runs/shape_sweep_03_genergy_matched (3,968 runs,
+    commit 1788930; tasks 13-15 rerun at 611544c, same code for the runs); analysed together
+    with the matched-start runs of the previous sweep; data/analysis_shape_gates_in_energy.txt,
+    data/selected_lr_shape_gates_in_energy.json.
+  - Regenerate with studies/dendritic_depth/shape_analyze.py <run folder> [--reference ...].
+    data/shape_attenuation.txt (effective coupling per level) and data/shape_runtime.txt (time
+    per run) were computed from the code at 73c8ffd and the run records.
 - CIFAR-10 (4.1, 4.4-4.6): ~/runs/cifar_primary_01 (one-way, two-way, matched start, soma gate
   only, soma gate only with EP, two-way with approximate EP: 20 seeds each; membrane
   channels: 3; branch study/resistive-cifar); data/cifar10_runs.csv (one row per run) and data/cifar10_collect.txt

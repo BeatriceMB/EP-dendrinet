@@ -1,0 +1,26 @@
+Best student shape per teacher shape (matched coupling start): student with the lowest geometric-mean NMSE,
+its share of 2000 seed-bootstrap resamples, and its error relative to the [120] student (below 1: beats the flat tree).
+
+optimisers: adam+nsgd
+              teacher [120]                     teacher [10,11]                   teacher [8,2,6]                   teacher [3,3,3,3]                 
+  std_bp      [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [10,11] 100% x0.91                
+  res_bp      [120] 100% x1.00                  [10,11]  89% x0.97                [10,11] 100% x0.81                [10,11] 100% x0.82                
+  res_ep_limit[120] 100% x1.00                  [10,11] 100% x0.89                [10,11] 100% x0.74                [10,11] 100% x0.78                
+  res_ep_kp   [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
+  res_ep_sym  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
+
+optimisers: adam
+              teacher [120]                     teacher [10,11]                   teacher [8,2,6]                   teacher [3,3,3,3]                 
+  std_bp      [120] 100% x1.00                  [120] 100% x1.00                  [120]  58% x1.00                  [10,11] 100% x0.84                
+  res_bp      [120] 100% x1.00                  [10,11]  96% x0.96                [10,11] 100% x0.79                [10,11] 100% x0.77                
+  res_ep_limit[120] 100% x1.00                  [120]  85% x1.00                  [10,11] 100% x0.84                [10,11] 100% x0.79                
+  res_ep_kp   [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
+  res_ep_sym  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
+
+optimisers: nsgd
+              teacher [120]                     teacher [10,11]                   teacher [8,2,6]                   teacher [3,3,3,3]                 
+  std_bp      [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [10,11]  53% x1.00                
+  res_bp      [120] 100% x1.00                  [10,11]  71% x0.98                [10,11] 100% x0.84                [10,11] 100% x0.88                
+  res_ep_limit[120] 100% x1.00                  [10,11] 100% x0.79                [10,11] 100% x0.65                [10,11] 100% x0.78                
+  res_ep_kp   [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
+  res_ep_sym  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  [120] 100% x1.00                  
