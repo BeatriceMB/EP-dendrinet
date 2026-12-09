@@ -39,6 +39,26 @@ two_way           16    489   339   52.56   52.22     2.78  NVIDIA A100-SXM4-40G
 two_way           17    310   160   51.99   51.26     2.82  NVIDIA A100-SXM4-40GB
 two_way           18    429   279   51.53   51.81     2.79  NVIDIA A100-SXM4-40GB
 two_way           19    304   154   51.91   51.26     2.83  NVIDIA A100-SXM4-40GB
+two_way_ep         0    435   285   50.88   50.64     3.83  NVIDIA A100-SXM4-40GB
+two_way_ep         1    574   424   51.12   50.93     7.32  NVIDIA A100-SXM4-40GB
+two_way_ep         2    600   450   51.18   50.72     3.81  NVIDIA A100-SXM4-40GB
+two_way_ep         3    521   371   51.04   51.87     3.81  NVIDIA A100-SXM4-40GB
+two_way_ep         4    505   355   51.26   50.78     3.83  NVIDIA A100-SXM4-40GB
+two_way_ep         5    448   298   51.87   50.88     3.80  NVIDIA A100-SXM4-40GB
+two_way_ep         6    434   284   51.50   50.35     3.83  NVIDIA A100-SXM4-40GB
+two_way_ep         7    582   432   51.40   50.97     3.79  NVIDIA A100-SXM4-40GB
+two_way_ep         8    675   525   51.69   50.86     3.77  NVIDIA A100-SXM4-40GB
+two_way_ep         9    327   177   51.83   50.17     3.83  NVIDIA A100-SXM4-40GB
+two_way_ep        10    410   260   51.51   51.18     3.80  NVIDIA A100-SXM4-40GB
+two_way_ep        11    401   251   51.63   50.31     3.83  NVIDIA A100-SXM4-40GB
+two_way_ep        12    405   255   51.42   50.18     3.82  NVIDIA A100-SXM4-40GB
+two_way_ep        13    329   179   50.81   50.76     3.84  NVIDIA A100-SXM4-40GB
+two_way_ep        14    652   502   51.38   50.54     3.77  NVIDIA A100-SXM4-40GB
+two_way_ep        15    525   375   51.29   50.69     7.26  NVIDIA A100-SXM4-40GB
+two_way_ep        16    569   419   51.28   50.51     3.80  NVIDIA A100-SXM4-40GB
+two_way_ep        17    656   506   51.01   50.93     3.80  NVIDIA A100-SXM4-40GB
+two_way_ep        18    468   318   51.41   50.43     3.80  NVIDIA A100-SXM4-40GB
+two_way_ep        19    385   235   50.85   50.34     3.84  NVIDIA A100-SXM4-40GB
 two_way_matched    0    534   384   52.32   51.83     2.83  NVIDIA A100-SXM4-40GB
 two_way_matched    1    435   285   51.83   52.28     2.88  NVIDIA A100-SXM4-40GB
 two_way_matched    2    268   118   52.22   51.10     2.98  NVIDIA A100-SXM4-40GB
@@ -103,9 +123,11 @@ two_way_somagate_ep   17    491   341   50.18   50.51     8.11  NVIDIA A100-SXM4
 two_way_somagate_ep   18    498   348   50.17   49.21     7.95  NVIDIA A100-SXM4-40GB
 two_way_somagate_ep   19    778   628   51.34   50.28     7.91  NVIDIA A100-SXM4-40GB
 
-one_way: test accuracy 51.61% [51.42, 51.79], 20 seeds
+one_way: test accuracy 51.61% [51.43, 51.80], 20 seeds
 
 two_way: test accuracy 51.61% [51.40, 51.83], 20 seeds
+
+two_way_ep: test accuracy 50.70% [50.54, 50.88], 20 seeds
 
 two_way_matched: test accuracy 51.66% [51.44, 51.88], 20 seeds
 
@@ -113,7 +135,7 @@ two_way_membrane: test accuracy 50.01% [49.33, 50.45], 3 seeds
 
 two_way_somagate: test accuracy 50.58% [50.35, 50.81], 20 seeds
 
-two_way_somagate_ep: test accuracy 50.36% [50.17, 50.53], 20 seeds
+two_way_somagate_ep: test accuracy 50.36% [50.16, 50.52], 20 seeds
 
 two_way minus one_way: test accuracy +0.00 pp [-0.26, +0.26], two_way better in 9/20 seeds; best epoch -97 [-168, -28] (95% paired seed bootstrap)
 
@@ -134,3 +156,9 @@ two_way_somagate_ep minus two_way_somagate: test accuracy -0.22 pp [-0.50, +0.07
 two_way_somagate_ep minus two_way: test accuracy -1.25 pp [-1.49, -1.03], two_way_somagate_ep better in 0/20 seeds; best epoch +334 [+268, +401] (95% paired seed bootstrap)
 
 two_way_somagate_ep minus one_way: test accuracy -1.25 pp [-1.45, -1.06], two_way_somagate_ep better in 0/20 seeds; best epoch +238 [+176, +304] (95% paired seed bootstrap)
+
+two_way_ep minus two_way: test accuracy -0.91 pp [-1.16, -0.65], two_way_ep better in 2/20 seeds; best epoch +112 [+54, +171] (95% paired seed bootstrap)
+
+two_way_ep minus one_way: test accuracy -0.91 pp [-1.10, -0.71], two_way_ep better in 0/20 seeds; best epoch +16 [-72, +104] (95% paired seed bootstrap)
+
+two_way_ep minus two_way_somagate_ep: test accuracy +0.34 pp [+0.14, +0.55], two_way_ep better in 15/20 seeds; best epoch -222 [-299, -145] (95% paired seed bootstrap)

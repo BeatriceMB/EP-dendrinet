@@ -27,12 +27,12 @@ branches, listed in the technical notes).
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
   analysed together with the previous sweep; data/analysis_gates_in_energy.txt.
-- CIFAR-10 (4.1, 4.4, 4.5): ~/runs/cifar_primary_01 (one-way, two-way, matched start, soma gate
-  only and soma gate only with EP: 20 seeds each; membrane channels: 3; branch
-  study/resistive-cifar); data/cifar10_runs.csv (one row per run) and data/cifar10_collect.txt
+- CIFAR-10 (4.1, 4.4-4.6): ~/runs/cifar_primary_01 (one-way, two-way, matched start, soma gate
+  only, soma gate only with EP, two-way with approximate EP: 20 seeds each; membrane
+  channels: 3; branch study/resistive-cifar); data/cifar10_runs.csv (one row per run) and data/cifar10_collect.txt
   (summary and paired differences). Figure fig_cifar_accuracy.pdf:
   `python studies/resistive_cifar/plot_accuracy.py ~/runs/cifar_primary_01/runs.csv --output fig_cifar_accuracy.pdf`
-  (commit 6159414).
+  (commit 9b7ac14).
 - Gates inside the energy on CIFAR-10 (4.2): ~/runs/cifar_timing_02 (2 runs, 10 epochs,
   commit c88583c); data/cifar10_ep_first_runs.txt (losses, timing, diagnostics).
 - Contextual EMNIST (5): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01

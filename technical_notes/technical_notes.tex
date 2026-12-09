@@ -56,7 +56,9 @@ repository.
   \code{54b7fb6}); membrane channels (\code{gate\_placement: membrane}, commit \code{ec43220})
   and the soma-gate model (\code{membrane\_channel\_conductance: 0}, commits \code{7a0dde1} and
   \code{6509b3c}); EP in the presentation-stream trainer used by contextual EMNIST
-  (\code{strategies.presentation\_stream.equilibrium\_propagation}, commit \code{9fe193a}).
+  (\code{strategies.presentation\_stream.equilibrium\_propagation}, commit \code{9fe193a});
+  approximate EP for two-way trees with the gates outside the energy
+  (\code{outside\_gates: approximate}, commit \code{1c54edc}).
   \item \textbf{Synthetic benchmark} (EP, sweeps, analysis, figures, benchmark): branch
   \href{\repo/tree/study/resistive-ep}{\code{study/resistive-ep}}, folder
   \code{studies/dendritic\_depth/} (\code{resistive\_ep.py}, \code{resistive\_sweep.py},
@@ -70,9 +72,9 @@ repository.
   \item \textbf{CIFAR-10 study}: branch
   \href{\repo/tree/study/resistive-cifar}{\code{study/resistive-cifar}}, folder
   \href{\repo/tree/\pinstudy/studies/resistive_cifar}{\code{studies/resistive\_cifar/}}:
-  \code{configs/} (one-way, two-way, matched, gated-energy and gated-energy EP, membrane,
-  soma-gate and soma-gate EP), \code{cluster/train.sbatch}, \code{collect.py},
-  \code{plot\_accuracy.py} (the accuracy figure, commit \code{6159414}) and \code{README.md}
+  \code{configs/} (one-way, two-way and two-way with approximate EP, matched, gated-energy
+  and gated-energy EP, membrane, soma-gate and soma-gate EP), \code{cluster/train.sbatch}, \code{collect.py},
+  \code{plot\_accuracy.py} (the accuracy figure, commit \code{9b7ac14}) and \code{README.md}
   with the cluster commands.
   \item \textbf{Contextual EMNIST study}: branch
   \href{\repo/tree/study/resistive-context}{\code{study/resistive-context}}, folder
@@ -163,6 +165,9 @@ training:
       presentation_stream:
         equilibrium_propagation: {beta: 0.001}   # {} for the defaults
 \end{lstlisting}
+Two-way trees whose gates sit outside the energy are rejected unless the block also sets
+\code{outside\_gates: approximate}, which trains them by EP's closed-form estimate for the
+passive tree (\code{beta} does not enter it).
 In code, \code{set\_equilibrium\_propagation(model, beta, phase\_dtype="float64")} in
 \code{gated\_energy.py} switches a model's trees to EP (\code{beta=None} switches them back).
 
@@ -284,6 +289,11 @@ commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
   parameter's energy derivative, and the error at the tree's inputs. Options \code{beta}
   (default 0.01, applied to the soma error scaled to a largest entry of 1) and
   \code{phase\_dtype}.
+  \item \textbf{Approximate EP with the gates outside} (commit \code{1c54edc}):
+  \code{\_ApproximateEquilibriumPropagation} in \code{gated\_energy.py}; the forward pass is the
+  library's two-way pass, the backward pass the closed-form passive-tree estimate (soma error
+  spread down the passive couplings, local synapse, coupling and gate updates), enabled by
+  \code{outside\_gates: approximate}.
   \item \textbf{EP in the presentation-stream trainer} (commit \code{9fe193a}): the option
   \code{strategies.presentation\_stream.equilibrium\_propagation}, sharing its option checks,
   model check and set-up with the strategy above.
@@ -324,6 +334,10 @@ commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
   models EP's gradients match backpropagation's to $10^{-6}$ and $10^{-5}$; one epoch of the
   presentation-stream trainer gives the same parameters with EP and with backpropagation.
   \item \textbf{Membrane channels:} 12 tests in \code{tests/test\_membrane\_channels.py}.
+  \item \textbf{Approximate EP:} its steady state reproduces the library's two-way pass to
+  $10^{-12}$; without gates its updates equal backpropagation's to $2\times10^{-10}$; with gates
+  the soma gate's and the readout's are exact; one training step equals backpropagation's
+  without gates.
   \item The library's fast test suite (8\,234 tests) passes; the only two failures also fail on
   an unmodified \code{develop} in the same environment (file-permission tests run as root).
 \end{itemize}

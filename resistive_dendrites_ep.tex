@@ -38,7 +38,9 @@ on CIFAR-10 training steepens the gates until the energy has several minima; mos
 that fail to settle are held back by the solver, and solving each tree exactly in one pass
 leaves 4 of 32\,768 trees unconverged. With passive dendrites and only the soma's gate, EP is
 exact and cheap, and on CIFAR-10 it trains as well as backpropagation over 20 seeds (50.36\%
-against 50.58\%); the dendritic gates add 1.03 points there. Whether active dendrites matter,
+against 50.58\%); the dendritic gates add 1.03 points there. Keeping the paper's gates and
+training the network by EP's approximation for the passive tree instead loses most of that
+point (0.91 below backpropagation). Whether active dendrites matter,
 and whether EP can train them exactly, is now being tested on the paper's contextual EMNIST
 task.
 \smallskip
@@ -67,7 +69,10 @@ next.
   \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
   and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
   as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
-  Section~\ref{sec:cifar-passive}). \emph{Answered for passive dendrites.}
+  Section~\ref{sec:cifar-passive}). With the paper's gates kept outside the energy, EP's
+  approximation for the passive tree trains 0.91 points below backpropagation and keeps only
+  about a third of a point of what the gates add (Section~\ref{sec:cifar-ep-approx}): on this
+  task, exactness matters. \emph{Answered for passive dendrites; inexact EP falls short.}
   \item \textbf{Does the task need active dendrites?} On CIFAR-10 barely: the dendritic gates
   add 1.03 points over the soma gate alone (Section~\ref{sec:cifar-passive}). Contextual
   EMNIST, where dendrites matter in the DendriNet paper, is the real test.
@@ -86,7 +91,9 @@ energy (DendriNet's own gates, which nothing pulls back through) is approximate 
 energy makes it exact and closes the gap (Section~\ref{sec:genergy}). On CIFAR-10 the same
 gated-energy model became multistable after 10 epochs (Section~\ref{sec:cifar-multistable}), which led
 to the membrane channels (a 3-seed backpropagation pilot, no gain) and to the soma-gate control
-that answered questions 2 and 3 for CIFAR-10 (Section~\ref{sec:cifar-passive}).
+that answered questions 2 and 3 for CIFAR-10 (Section~\ref{sec:cifar-passive}). Training the
+gated network by approximate EP, finally, measured what giving up exactness costs on a real
+task (Section~\ref{sec:cifar-ep-approx}).
 
 \paragraph{The grid.} Each task gets the same grid (Table~\ref{tab:grid}): one row per
 dendritic model, a column for backpropagation and one for EP, 10--20 paired seeds per cell,
@@ -105,7 +112,7 @@ on a real task.
     Dendritic model & Backprop & EP & Backprop & EP \\
     \midrule
     One-way, gates (paper) & 51.61 & -- & running & -- \\
-    Two-way, gates outside & 51.61 & approx.; not run & running & approx.; optional \\
+    Two-way, gates outside & 51.61 & 50.70 (approx.) & running & approx.; optional \\
     Two-way, soma gate only & 50.58 & 50.36 & running & running \\
     Proposal A (membrane) & 50.01 (3) & not run & running & running \\
     Proposal B (regenerative) & not built & & if needed & \\
@@ -300,7 +307,8 @@ dendritic gates matter on a task where dendrites matter in the DendriNet paper.
 two-way model) the parent is driven by $r_k(V_k)$ and nothing acts back through the gate.
 The steady state is unique and found in one pass, and the passive axial current obeys
 Ohm's law, but the network has no energy, so EP is approximate: 9\% higher error than
-backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}). With
+backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}), and
+0.91 points below it inside the trees on CIFAR-10 (Section~\ref{sec:cifar-ep-approx}). With
 the gates \emph{inside} the coupling energy \eqref{eq:genergy}, EP is exact
 (Section~\ref{sec:genergy}), at two costs. Stationarity adds the current
 $-g_k\,r_k'(V_k)\,\big(V_{\mathrm{parent}(k)}-r_k(V_k)\big)$ on the child, a pull back
@@ -344,7 +352,7 @@ Three forms keep EP exact:
     Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) \\
     \midrule
     None (soma gate only) & yes & yes & 50.58\% (20 seeds); EP 50.36\% (20 seeds) \\
-    Gates outside the energy & no & yes, one pass & 51.61\% (20 seeds) \\
+    Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% \\
     Gates inside the energy & yes & only while $\kappa<1$ & multistable after training \\
     A, rectifying channel & yes & always & 50.01\% (3 seeds) \\
     B, regenerative channel & yes & iff $\gamma m/2<a$ & not tried \\
@@ -1187,6 +1195,45 @@ On CIFAR-10, then, exact EP inside every dendritic tree, with backpropagation on
 readout, trains as well as backpropagation, on a model whose only active nonlinearity is at
 the soma and which is 1 point below the gated network.
 
+\subsection{Approximate EP on the gated network}
+\label{sec:cifar-ep-approx}
+
+Exact EP has so far needed a concession: passive dendrites, or gates inside the energy. The
+remaining question for CIFAR-10 is whether the paper's own gates, outside the energy, can be
+trained by an EP rule anyway, accepting the approximation. That network has no energy, but
+EP's estimate for the passive tree is still defined (Section~\ref{sec:ep-network}): the soma
+error spreads to the tips through the passive couplings, $\Delta V_{\mathrm{soma}} =
+-\delta/h_{\mathrm{soma}}$ and $\Delta V_k = g_k\,\Delta V_{\mathrm{parent}}/(h_k+g_k)$, leaving
+out the gates' slopes, and each synapse and coupling reads the change of its local energy
+derivative. It is computed in closed form, so there is no relaxation, no $\beta$ and no
+multistability, and the forward pass is the backpropagation model's own. The library option
+(\code{outside\_gates: approximate}) also trains the dendritic gates, treating a gate's output
+as the current $g^{\mathrm{eff}}_k u_k$ that it injects into its parent; the soma gate's update
+is exact. Without gates the rule equals backpropagation to $2\times10^{-10}$. On the full
+network at initialisation its synapse and gate updates point the same way as
+backpropagation's (cosine 1.000) but are 1.3--3.2 times larger towards the tips, the missing
+gate slopes; its coupling updates agree poorly (cosine 0.12--0.81). The readout learns by
+backpropagation, as before; 20 seeds, otherwise the protocol of
+Section~\ref{sec:cifar-coupling}.
+\begin{itemize}
+  \item \textbf{Approximate EP trains 0.9 points below backpropagation:} 50.70\% [50.54,
+  50.88], $-0.91$ points [$-1.16$, $-0.65$] from backpropagation on the same gated network,
+  better in 2 of 20 seeds (Fig.~\ref{fig:cifar-accuracy}).
+  \item \textbf{It keeps only a small part of what the gates add:} $+0.34$ points [$+0.14$,
+  $+0.55$] over exact EP on the soma-gate model (better in 15 of 20 seeds), and $+0.12$ [$-0.14$,
+  $+0.37$] over backpropagation on the soma-gate model (11 of 20).
+  \item \textbf{Cost:} 4.2\,s per epoch against 3.0 for backpropagation on the same network,
+  and it trains longer (best epoch 112 [54, 171] epochs later), about 0.6\,h per run.
+\end{itemize}
+On CIFAR-10, then, EP matches backpropagation where it is exact and loses most of the dendritic
+gates' benefit where it is not. Exactness matters in practice, which keeps the EP-exact
+dendritic nonlinearities of Section~\ref{sec:gates} on the agenda. Two parts of the rule are
+open to improvement and untested: the gate update is my choice (the synthetic study kept the
+gates fixed), and the coupling updates are poor. Whether the loss comes from these, or from the
+synapses' updates drifting as training steepens the gates, would show in the cosine between
+EP's and backpropagation's updates on checkpoints from different epochs, which needs no
+training.
+
 \section{Contextual EMNIST: a task that needs dendrites}
 \label{sec:context}
 
@@ -1240,8 +1287,10 @@ step.
   \item \textbf{Scope of the EP results.} The EP comparisons with dendritic gates are on
   small networks (8 neurons per hidden population, 20 epochs, CPU) and a teacher copy. On
   CIFAR-10, EP has run on the gated-energy model for 10 epochs on one seed
-  (Section~\ref{sec:cifar-multistable}) and on the passive soma-gate model for 20 seeds
-  (Section~\ref{sec:cifar-ep-passive}); the membrane model has 3 backpropagation seeds.
+  (Section~\ref{sec:cifar-multistable}), on the passive soma-gate model for 20 seeds
+  (Section~\ref{sec:cifar-ep-passive}), and approximately, with the gates outside the energy,
+  on the gated network for 20 seeds (Section~\ref{sec:cifar-ep-approx}); the membrane model
+  has 3 backpropagation seeds.
   \item \textbf{The synthetic advantage does not carry over to CIFAR-10.} The resistive
   advantage on the synthetic task (with a matched start, on both teachers) does not appear
   on CIFAR-10, where two-way coupling only speeds up convergence; there, dendritic
@@ -1313,7 +1362,8 @@ one-pass backpropagation on CPU on the synthetic task, and on CIFAR-10 after tra
 (backpropagation) to 36 (EP) times as much per epoch as the two-way model on an A100, because
 the energy became multistable. The membrane model costs 3.5 times the two-way model per epoch
 on CIFAR-10. EP on the soma-gate model costs 1.9 times backpropagation on the same model
-(8.5 against 4.5\,s per epoch, about 1.7\,h per run).
+(8.5 against 4.5\,s per epoch, about 1.7\,h per run), and approximate EP on the gated network
+1.4 times (4.2 against 3.0\,s per epoch, about 0.6\,h per run).
 
 \appendix
 \clearpage
