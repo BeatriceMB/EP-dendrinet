@@ -1209,7 +1209,8 @@ derivative. It is computed in closed form, so there is no relaxation, no $\beta$
 multistability, and the forward pass is the backpropagation model's own. The library option
 (\code{outside\_gates: approximate}) also trains the dendritic gates, treating a gate's output
 as the current $g^{\mathrm{eff}}_k u_k$ that it injects into its parent; the soma gate's update
-is exact. Without gates the rule equals backpropagation to $2\times10^{-10}$. On the full
+is exact. Appendix~\ref{app:approx-ep} gives the rule in full, why the gate update takes this
+form, and what is exact. Without gates the rule equals backpropagation to $2\times10^{-10}$. On the full
 network at initialisation its synapse and gate updates point the same way as
 backpropagation's (cosine 1.000) but are 1.3--3.2 times larger towards the tips, the missing
 gate slopes; its coupling updates agree poorly (cosine 0.12--0.81). The readout learns by
@@ -1466,5 +1467,98 @@ CIFAR-10 network (40E/10I contacts per compartment) is also under-coupled at the
 start, though less: measured on CIFAR-10 images, $g h/(g+h)$ is $0.60$, $0.77$, $0.79$ and
 $0.70$ of $g$ from the tips to the soma, and $h$ exceeds $g$ at every level, so an exact
 match is possible there.
+
+\section{Approximate EP with the gates outside the energy}
+\label{app:approx-ep}
+
+This appendix sets out the rule of Section~\ref{sec:cifar-ep-approx} (library option
+\code{outside\_gates: approximate}): EP's closed-form estimate for a two-way tree whose gates
+sit outside the energy.
+
+\paragraph{The free state.} The forward pass is the library's two-way pass. Folding from the
+tips, compartment $n$, with own conductance $a_n=L+E_n+I_n$ and synaptic current $c_n=E_n$
+(reversal potentials 1 and 0), has the folded voltage
+\[
+  \tilde V_n=\frac{c_n+\sum_{k}g^{\mathrm{eff}}_k u_k}{h_n},\qquad
+  h_n=a_n+\sum_{k}g^{\mathrm{eff}}_k,\qquad
+  g^{\mathrm{eff}}_k=\frac{g_k h_k}{g_k+h_k},\qquad u_k=r_k(\tilde V_k),
+\]
+summing over its children $k$. One pass back from the soma gives every compartment's voltage,
+$V_{\mathrm{soma}}=\tilde V_{\mathrm{soma}}$ and $V_k=(\tilde V_k h_k+g_kV_{\mathrm{parent}})/(h_k+g_k)$,
+and the neuron's output is $y=r_{\mathrm{soma}}(V_{\mathrm{soma}})$.
+
+\paragraph{The nudge.} With $\delta=\partial L/\partial y\cdot r'_{\mathrm{soma}}(V_{\mathrm{soma}})$,
+the error at the soma's voltage, the nudge is the passive tree's linear response to the
+current $-\delta$ injected at the soma:
+\[
+  \Delta V_{\mathrm{soma}}=-\frac{\delta}{h_{\mathrm{soma}}},\qquad
+  \Delta V_k=\frac{g_k\,\Delta V_{\mathrm{parent}(k)}}{h_k+g_k}.
+\]
+This is the derivative of the nudged state with respect to $\beta$, so no finite $\beta$ enters.
+It is what a current injected into a resistive tree would do; the gates' slopes, which the
+signal would cross on its way up, are left out on the way down.
+
+\paragraph{The updates.} Each parameter $\theta$ of the passive energy
+$E=\sum_n\big(\tfrac12a_nV_n^2-c_nV_n\big)+\sum_k\tfrac12g_k(V_k-V_{\mathrm{parent}(k)})^2$ is updated by
+$\partial_\theta(\partial E/\partial V)\cdot\Delta V$, the change of its local energy derivative:
+\begin{itemize}
+  \item an excitatory synapse $w_{nj}$: $x_j(V_n-1)\,\Delta V_n$; an inhibitory one: $x_jV_n\,\Delta V_n$;
+  \item a coupling $g_k$: $(V_k-V_{\mathrm{parent}})(\Delta V_k-\Delta V_{\mathrm{parent}})$;
+  \item an input $x_j$: $\sum_n w_{nj}(V_n-E_{\mathrm{rev}})\,\Delta V_n$, the error passed to the
+  neurons below;
+  \item a dendritic gate's parameters $\theta_k\in\{m_k,b_k\}$:
+  $-g^{\mathrm{eff}}_k\,\Delta V_{\mathrm{parent}(k)}\,\partial u_k/\partial\theta_k$;
+  \item the soma gate's parameters: $\partial L/\partial y\cdot\partial r_{\mathrm{soma}}/\partial\theta$,
+  exact.
+\end{itemize}
+
+\paragraph{Why the gate update takes this form.} The gates appear in no energy, so EP itself
+gives them no update; the synthetic study kept them fixed. A gate's output enters its parent
+as the current $g^{\mathrm{eff}}_ku_k$ (the numerator of $\tilde V_{\mathrm{parent}}$). In a
+passive circuit, by reciprocity, the soma's response to a unit current injected at compartment
+$p$ equals $p$'s response to a unit current injected at the soma, so the loss changes with a
+current injected at $p$ by $\delta\,T_p=-\Delta V_p$, where $T_p$ is that response. Hence
+$\partial L/\partial u_k\approx-g^{\mathrm{eff}}_k\,\Delta V_{\mathrm{parent}(k)}$. The rule is
+local: it uses the gate's own derivative, its own coupling and its parent's change in the nudged
+state.
+
+\paragraph{What is exact.} Without gates the tree is a linear resistive circuit and every update
+equals the backpropagation gradient (checked to $2\times10^{-10}$ on the CIFAR-10 population).
+With gates, the signal from compartment $p$ to the soma crosses the slope of every gate in
+between, and the passive nudge omits that product of slopes. So the soma gate's and the
+top-level gates' updates are exact; deeper synapses and gates get the right direction, as long
+as the slopes are similar across compartments, but the wrong size; and the couplings are
+estimated least well, because in the gated pass $g_k$ sets both the series conductance and the
+gated current $g^{\mathrm{eff}}_ku_k$, whereas the passive energy treats the link as passive
+only. Table~\ref{tab:approx-init} gives the agreement on the full network at initialisation.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Level (0: tips) & Synapses: size ratio & Gates: size ratio & Couplings into it: cosine \\
+\midrule
+0 & 3.2 & 2.4 & -- \\
+1 & 2.4 & 1.8 & 0.12 \\
+2 & 1.8 & 1.3 & 0.53 \\
+3 & 1.3 & 1.0 & 0.52 \\
+4 (soma) & -- & 1.0 (exact) & 0.81 \\
+\bottomrule
+\end{tabular}
+\caption{Approximate EP against backpropagation on the CIFAR-10 network at initialisation (64
+neurons, one batch of 256 random inputs). Synapse and gate updates have cosine 1.000 with
+backpropagation at every level; the table gives the ratio of their sizes, EP's over
+backpropagation's. Coupling updates differ in direction too.}
+\label{tab:approx-init}
+\end{table}
+
+\paragraph{Alternatives for the gates.} Three were possible: keep the gates fixed, as in the
+synthetic study, which trains fewer parameters than backpropagation does; train the gates by
+backpropagation and the rest by EP, which is not local; or the rule above, which is local and
+trains the same parameters as backpropagation. The runs use the third. Whether it contributes
+to the 0.91-point gap of Section~\ref{sec:cifar-ep-approx} is untested: the cosine between EP's
+and backpropagation's gate updates on checkpoints from different epochs, or a rerun with the
+gates fixed, would tell.
 
 \end{document}
