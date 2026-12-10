@@ -228,8 +228,8 @@ fully ($g^{\mathrm{eff}}\to g$); a quiet one barely loads its parent.}
 
 \paragraph{One pass from the tips to the soma.} Each level also passes its total
 conductance $h$ up to its parent. Folding the tree this way (the Hines/Rall method) gives the
-\emph{exact} two-way steady state in the same single pass the one-way model already uses, so
-there is no iterative solver. If the voltages of the inner compartments are needed (EP needs
+\emph{exact} steady state of the passive two-way tree in the same single pass the one-way
+model already uses, so there is no iterative solver. If the voltages of the inner compartments are needed (EP needs
 them), one extra sweep from the soma back to the tips gives them:
 $V_k=(h_k\tilde V_k+g_kV_{\mathrm{parent}})/(h_k+g_k)$, with $\tilde V_k$ the folded voltage.
 
@@ -250,8 +250,13 @@ matched from the tips to the soma, and where $\bar h$ is too small for an exact 
 coupling is capped at $10g$. Two-way and one-way trees then start at the same average
 effective strength.
 
-\paragraph{Gates.} DendriNet's transmission gates still act on each child's output $u_k$, as
-in the one-way model; Section~\ref{sec:gates} discusses where else they could sit.
+\paragraph{Gates.} DendriNet's transmission gates act on each child's folded voltage
+$\tilde V_k$, the voltage it reaches before its parent loads it, and the parent receives
+$u_k=r_k(\tilde V_k)$ through the series conductance $g_k^{\mathrm{eff}}$ of
+\eqref{eq:twoway}. The parent's voltage never enters $u_k$: the two-way coupling acts only
+through the child's conductance $h_k$ in $g_k^{\mathrm{eff}}$. So the pass stays single and
+its result unique, and with $r_k$ the identity it is the exact two-way circuit.
+Section~\ref{sec:gates} discusses where else the gates could sit.
 
 \subsection{Equilibrium propagation on the resistive tree}
 \label{sec:ep}
@@ -330,9 +335,13 @@ dendritic gates are worth about 58 points (Section~\ref{sec:pcc}), and the conte
 study asks the same on a task where dendrites matter in the DendriNet paper.
 
 \paragraph{Gates on the axial link.} With the gates \emph{outside} the energy (the current
-two-way model) the parent is driven by $r_k(V_k)$ and nothing acts back through the gate.
-The steady state is unique and found in one pass, and the passive axial current obeys
-Ohm's law, but the network has no energy, so EP is approximate: 0.5 points less variance explained
+two-way model) the gate acts on the child's folded (unloaded) voltage $\tilde V_k$, driving
+the parent through the series conductance $g_k^{\mathrm{eff}}$ (Section~\ref{sec:twoway}).
+The steady state is unique and found in one pass precisely because the parent's voltage
+never feeds back through the gate into $u_k$. A circuit in which the parent loaded the
+child passively \emph{and} was driven by the gated loaded voltage would close the loop
+$V_p\to V_k\to r_k(V_k)\to V_p$: it would need an iterative solve and could itself become
+multistable for steep gates. The network has no energy, however, so EP is approximate: 0.5 points less variance explained
 than backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}), and
 0.91 points below it inside the trees on CIFAR-10 (Section~\ref{sec:cifar-ep-approx}). With
 the gates \emph{inside} the coupling energy \eqref{eq:genergy}, EP is exact
@@ -403,11 +412,12 @@ $-g_k\, r_k'(V_k)\,\bigl(V_p - r_k(V_k)\bigr)$ that the gated energy prescribes.
 gate inside the energy is therefore a modeling choice, of the same kind as the symmetric
 synapses that EP across the whole network assumes between neurons
 (Section~\ref{sec:ep-network}). Its payoff is measured: with the gates outside the energy,
-where the forward drive is gated and the backward pull passive, EP keeps the direction of the
+where the gate acts on the folded voltage and nothing pulls back through it, EP keeps the direction of the
 gradient inside the trees (cosine 0.97) and explains 0.5 points less of the teacher's variance
 than backpropagation across the network; with the
 pull through the gate it is exact. The two-state switching of Section~\ref{sec:cifar-multistable} also
-comes from this choice: with the gates outside the energy the steady state is unique.
+comes from this choice: with the gates outside the energy nothing feeds back through the
+gate, and the steady state is unique.
 
 
 \section{Synthetic benchmark: teacher--student networks}
@@ -591,8 +601,9 @@ computation (Section~\ref{sec:pcc-gates}). The alternative is to put them inside
       +\sum_k \tfrac12\, g_k\,\big(V_{\mathrm{parent}(k)}-r_k(V_k)\big)^2 .
   \label{eq:genergy}
 \end{equation}
-The parent is driven by the gated child, as in DendriNet, and is pulled back through the
-gate's slope; with $r=$ identity this is the two-way resistive tree. That pull is not carried
+Unlike the one-pass model, the gate acts on the child's loaded voltage $V_k$, not on its
+folded voltage $\tilde V_k$: the parent is driven by $r_k(V_k)$ and pulls the child back
+through the gate's slope. With $r=$ identity this is the two-way resistive tree. That pull is not carried
 by any channel: it is the price of an energy (Section~\ref{sec:gates}). The steady state is
 nonlinear and is found by Newton steps, each an exact tree-structured solve (4--9 steps in
 double precision; study condition \code{res\_genergy}). On this model, genuine EP equals
@@ -769,7 +780,9 @@ output agrees with the parent. It acts as a switch. The behaviour resembles a de
 plateau potential, but the mechanism differs: plateaus come from the negative slope
 conductance of NMDA or calcium channels, while here the second state exists because the model
 pulls the child back through its gate's slope (Section~\ref{sec:genergy}). With the gates
-outside the energy the back-pull is passive and there is a single steady state.
+outside the energy the gate acts on the folded voltage $\tilde V_k$, which the parent's
+voltage never reaches, so there is no such loop and the one-pass steady state is unique
+(Section~\ref{sec:gates}).
 
 Only the last term of $E_k''$ can make it negative. The Gauss--Newton part ($a + g r'^2$,
 together with the child--parent coupling) is always positive definite. Since
@@ -1260,14 +1273,11 @@ and $J=\partial F/\partial V$. The gradient is $dL/d\theta=-\nabla_VL^{\top}J^{-
 F$, which propagates the error with $J^{-\top}$; the nudge moves the state by
 $-\beta J^{-1}\nabla_VL$, which propagates it with $J^{-1}$. The two agree only when $J$ is
 symmetric, that is when $F=\nabla_V\mathcal E$ for some energy. With the gates outside the
-energy a child drives its parent through $r_k(V_k)$ but is loaded by it passively:
-\[
-  \frac{\partial F_k}{\partial V_p}=-g_k,\qquad
-  \frac{\partial F_p}{\partial V_k}=-g_k\,r_k'(V_k).
-\]
-$J$ is not symmetric, and the nudge reaches each compartment without the gate slopes on the
-way down. That is the approximate rule (Appendix~\ref{app:approx-ep}): each compartment's
-error is backpropagation's divided by the product of the slopes $r'$ between it and the soma.
+energy there is none: the soma's sensitivity to a compartment carries the slope
+$r'(\tilde V)$ of every gate between them, but the approximate rule
+(Appendix~\ref{app:approx-ep}) nudges the passive tree, whose response is symmetric and
+carries none of these slopes. So each compartment's error is backpropagation's divided by
+the product of the slopes $r'$ between it and the soma.
 With the Poirazi gate those slopes are 1, 4 or near 0 depending on the sample. Saturated
 branches, which backpropagation ignores, get full credit; branches at the steep part of the
 gate, where co-active inputs cross the threshold, get up to 4 times less per level. Each
@@ -1275,10 +1285,9 @@ sample keeps the sign of its update, but the batch update is the gradient a pass
 assign, evaluated at the gated tree's voltages, and a passive tree cannot do PCC. On CIFAR-10,
 where the slopes vary less across samples, the same rule kept the direction of the synapse
 updates (cosine 1.000, Table~\ref{tab:approx-init}) and lost 0.91 points. The coupling updates
-are probably reversed because the gradient involves $r_k(V_k)-V_p$ (the parent is driven by
-the gated output) while the rule uses $V_k-V_p$; above the threshold $r(V)>V$, so the two
-differ in sign whenever the parent's voltage lies between $V_k$ and $r_k(V_k)$. This has not
-been checked term by term.
+are probably reversed because the gradient involves the gated output, $u_k-\tilde V_p$, while
+the rule uses the passive drop $V_k-V_p$; above the threshold $r(V)>V$, so the two can
+differ in sign. This has not been checked term by term.
 
 So, on PCC, approximate EP's result says nothing about EP on a gated tree: by construction it
 cannot learn more than a passive tree does. Testing EP on gated trees needs a model whose
