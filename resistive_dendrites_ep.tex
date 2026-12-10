@@ -119,8 +119,8 @@ next.
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
   learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}). On contextual
   EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
-  gate ($+0.02$ points); a strong, sharp channel is next. \emph{EP on the gates-inside model
-  running on PCC.}
+  gate ($+0.02$ points); a strong, sharp channel is next. \emph{On PCC, EP with the paper's gate is
+  not a test of EP (Section~\ref{sec:pcc-genergy}); the smoothed gate is running.}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
 \end{enumerate}
 
@@ -160,13 +160,14 @@ on a real task.
     Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & 73.58 & 73.46 \\
     Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & 73.60$^{\ddagger}$ & 73.54$^{\ddagger}$ \\
     Proposal B (regenerative) & not built & & not built & & next & \\
-    Gates inside the energy & pilot & pilot & 84.3 (5) & running (5) & next & \\
+    Gates inside the energy & pilot & pilot & 84.3 (5) & not a test & next & \\
     \bottomrule
   \end{tabular}}
   \caption{The experiment grid and its current state:
   test accuracy in \%, with the number of seeds in parentheses where it is smaller. --: the
   model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
-  energy); running: still training; next: candidates now that stage 1 has shown that the
+  energy); not a test: stopped at epoch 150--200, since with the paper's gate EP's update is
+  not the gradient (Section~\ref{sec:pcc-genergy}); running: still training; next: candidates now that stage 1 has shown that the
   dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$From the matched start
   (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$ (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
   first are two-way.}
@@ -175,8 +176,8 @@ on a real task.
 
 \paragraph{What decides the next step.} On PCC the second outcome below has already occurred:
 the soma gate alone falls far short, Proposal A at channel strengths up to about $7a$ does not
-recover the gates' effect, and the gates-inside model is the candidate whose backpropagation
-pilot is running; EP on it follows if it approaches the gated network
+recover the gates' effect, and the gates-inside model, the candidate that learns the task (84.3\% by
+backpropagation), is being retried with a smoothed gate before EP
 (Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compared the soma gate
 alone with the gated two-way network, and either outcome would have been informative. The
 second occurred: the soma gate falls 2.31 points short, in all 10 seeds
@@ -1472,10 +1473,11 @@ independently. The gate's $m$ and $b$, the learning rates and the initialisation
 the paper's model. Seed 1 was still improving at the cap. And, as training goes on, up to a fifth
 of each batch sits on the crease and contributes no gradient, which may slow learning (untested).
 
-\paragraph{EP with the paper's gate (running).} The same model and seeds, trained by EP
+\paragraph{EP with the paper's gate (stopped).} The same model and seeds, trained by EP
 (centred nudge $\beta=0.001$, nudged phases in float64), under the same 3\,000-epoch cap and early
-stopping. An epoch takes about 205\,s, 11 times backpropagation's, so a 48-hour job reaches about
-epoch 830. With the paper's gate these runs compare two different errors on the samples that
+stopping. An epoch takes about 205\,s, 11 times backpropagation's, so a 48-hour job would have
+reached about epoch 830. The runs were stopped at their last logged epochs, 200 (seeds 0--3)
+and 150 (seed 4), once their checkpoints showed that they do not test EP (below). With the paper's gate these runs compare two different errors on the samples that
 reach the crease, not EP with the gradient. Interim: at epochs 50, 100 and 150, EP's validation
 loss is above backpropagation's for the same seed in all 13 comparisons so far (1.29--1.35
 against 1.26--1.30), although few samples are unsettled this early (0--0.4\% at initialisation).
