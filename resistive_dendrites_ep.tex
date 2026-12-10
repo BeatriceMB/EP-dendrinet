@@ -35,29 +35,34 @@ replace backpropagation with EP, which reveals how DendriNet's active gates brea
 energy minimization and motivates energy-compatible dendritic nonlinearities.
 \smallskip
 
-On the synthetic task, EP within a tree matches backpropagation; between neurons, EP across
-the whole network loses 0.5 points of variance explained (its update's cosine with the
-gradient is 0.91), a gap that comes from DendriNet's gates, which sit outside the energy.
-Putting the gates inside the energy closes it (EP becomes exact), but
-on CIFAR-10 training steepens the gates until the energy has several minima; most samples
-that fail to settle are held back by the solver, and solving each tree exactly in one pass
-leaves 4 of 32\,768 trees unconverged. With passive dendrites and only the soma's gate, EP is
-exact and cheap, and on CIFAR-10 it trains as well as backpropagation over 20 seeds (50.36\%
-against 50.58\%); the dendritic gates add 1.03 points there. Keeping the paper's gates and
-training the network by EP's approximation for the passive tree instead loses most of that
-point (0.91 below backpropagation).
+Under backpropagation, two-way coupling preserves accuracy across all tested regimes. On the
+DendriNet paper's primary CIFAR-10 network---where passive shunting and the soma's output gate
+account for most performance---it matches the one-way model over 20 seeds (51.61\% vs.\
+51.61\%; Section~\ref{sec:cifar-coupling}). Likewise, on Permuted Covariance Classification
+(PCC)---a task that requires nonlinear dendritic integration---it reaches 94.7\% against
+94.6\% over 40 seeds (Section~\ref{sec:pcc-coupling}).
 \smallskip
 
-On the lab's Permuted Covariance Classification (PCC) task the dendritic gates are the
-computation: without them the network falls from 94.7\% to 36.7\% (Section~\ref{sec:pcc}).
-There approximate EP learns no more than a passive tree (38.7\%), rectifying membrane channels
-recover little of the gates' effect at any strength tried, and the model with the gates
-inside the energy, on which EP is exact, learns the task by backpropagation (84.3\%, 5 seeds),
-10 points below the paper's model. On the samples where it settles, EP's update equals the
-gradient; but the paper's gate gives the energy a crease at its threshold, and after training
-12.5--22.7\% of samples sit on it, where no gradient exists. A smoothed gate removes the crease. Table~\ref{tab:pcc-all} lists every variation tried on PCC. On PCC the matched start's gain over one-way
-comes from coupling strength: a one-way tree given the same couplings gains as much.
-Contextual EMNIST is running.
+Replacing backpropagation with EP exposes a trade-off between active dendritic gates and
+exact energy minimization. On the synthetic teacher--student benchmark, EP matches
+backpropagation within individual trees, but across full networks it explains 0.5 points less
+of the teacher's variance (92.7\% vs.\ 93.2\%) because DendriNet's dendritic gates sit outside
+the energy (Sections~\ref{sec:results}--\ref{sec:ep-network}). Moving the gates inside the
+energy restores exactness and closes this gap ($+0.05$ points; Section~\ref{sec:genergy}),
+but on CIFAR-10 training steepens the gates until the energy becomes multistable; most
+samples that fail to settle are held back by the shared per-sample solver, and solving each
+tree exactly in one pass leaves only 4 of 32\,768 trees unconverged
+(Sections~\ref{sec:cifar-multistable}--\ref{sec:cifar-converge}). Conversely, keeping passive
+resistive dendrites with only the soma's gate yields a convex energy where EP is exact and
+cheap, matching backpropagation on CIFAR-10 over 20 seeds (50.36\% vs.\ 50.58\%, with a
+backpropagated MLP readout; Section~\ref{sec:cifar-ep-passive}), while the dendritic gates add
+1.03 percentage points (Section~\ref{sec:cifar-passive}). On PCC, where the dendritic gates
+are essential (accuracy falls from 94.7\% to 36.7\% without them), the energy-compatible
+alternatives fall short even under backpropagation: gates inside the energy reach 84.3\%
+(5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). Whether exact EP
+can train active dendritic nonlinearities on a strongly dendrite-dependent task---via
+stronger membrane channels or the exact per-tree solver---is now being tested further on the
+paper's contextual EMNIST benchmark (Section~\ref{sec:context}).
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
