@@ -1422,8 +1422,15 @@ epoch 830. With the paper's gate these runs compare two different errors on the 
 reach the crease, not EP with the gradient. Interim: at epochs 50, 100 and 150, EP's validation
 loss is above backpropagation's for the same seed in all 13 comparisons so far (1.29--1.35
 against 1.26--1.30), although few samples are unsettled this early (0--0.4\% at initialisation).
-A few unsettled samples can spoil a whole batch's EP update (above), which would explain it; the
-EP runs' own checkpoints have not been checked.
+The EP runs' own best checkpoints (seeds 0--3, at about epochs 100--150, test accuracy
+24--32\%) explain it: 14--27\% of their samples are already unsettled, as many as the
+backpropagation models had after 2\,000--3\,000 epochs; every one of the 31 training batches
+holds 35--69 of them; and EP's update is off by 34--52\% (median relative error over batches)
+while on the settled samples of each batch it matches the gradient (worst cosine 0.989). With
+the paper's gate EP's update is therefore not the gradient from early in training, and these
+runs do not test whether EP trains this model. Why EP fills the crease so much faster than
+backpropagation (whose early checkpoints were not kept) is not known; one possibility is that
+the crease samples' contributions themselves push more samples onto it.
 
 \paragraph{Next.} The smoothed gate together with leaving unsettled samples out of each update,
 trained by backpropagation and by EP on 2--3 seeds at the same epoch budget, checking during

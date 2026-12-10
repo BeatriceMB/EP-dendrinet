@@ -62,7 +62,9 @@ branches, listed in the technical notes).
   backpropagation, 5 seeds (a0ad70a; final); EP on it, 5 seeds (88f2b5c, running); smoothed
   gate, backpropagation, 5 seeds (88f2b5c, running). EP against backpropagation and which
   samples settle, on their checkpoints: scripts/pcc_ep_gradcheck.py -> data/pcc_genergy_*.csv
-  (needs study/pcc-two-way on PYTHONPATH). Table 9 lists
+  (needs study/pcc-two-way on PYTHONPATH). The EP runs' own checkpoints, per batch:
+  scripts/pcc_ep_runs_check.py -> data/pcc_genergy_ep_runs_batches.csv (the table was produced
+  by the same code run as a notebook cell). Table 9 lists
   every PCC variation. Summaries:
   `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
