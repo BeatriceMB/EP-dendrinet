@@ -37,8 +37,8 @@ energy minimization and motivates energy-compatible dendritic nonlinearities.
 
 Under backpropagation, two-way coupling preserves accuracy across all tested regimes. On the
 synthetic teacher--student benchmark (Section~\ref{sec:synthetic}), the resistive student
-matches the one-way baseline on one-way teachers (error ratio 1.00) and fits two-way teachers
-with 18\% lower error (0.82), as expected when the teacher lies within the student's model
+matches the one-way baseline on one-way teachers ($+0.03$ points of variance explained) and
+explains 1.0 point more of two-way teachers' variance, as expected when the teacher lies within the student's model
 class. On the
 DendriNet paper's primary CIFAR-10 network---where passive shunting and the soma's output gate
 account for most performance---it matches the one-way model over 20 seeds (51.61\% vs.\
@@ -480,9 +480,10 @@ gate, and the steady state is unique.
 
 A small student network learns to copy a teacher of its own architecture. The task is cheap,
 so thousands of paired runs can isolate where EP loses accuracy. It also separates the architecture from the
-learning rule. Trained by backpropagation, a two-way student fits a one-way teacher as well
-as a one-way student does (error ratio 1.00, 512 paired runs) and a two-way teacher with 18\%
-lower error (0.82; 0.67 with Adam, 1.01 with normalised SGD). The second result is expected
+learning rule. Trained by backpropagation, a two-way student explains as much of a one-way
+teacher's variance as a one-way student does ($+0.03$ points [$-0.33$, $+0.27$], 512 paired
+runs) and 1.0 point more of a two-way teacher's ([$+0.44$, $+1.70$]; 1.8 points with Adam, 0.2
+with normalised SGD). The second result is expected
 in a realizable task, where the teacher lies within the student's model class, so it says
 little about whether two-way coupling helps on real tasks; that question is answered on
 CIFAR-10 (Section~\ref{sec:cifar}) and PCC (Section~\ref{sec:pcc}). The task gives three
