@@ -489,7 +489,7 @@ energy.
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.135\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}cccc>{\raggedright\arraybackslash}X@{}}
   \toprule
-  & & & \multicolumn{2}{c}{Error / backprop} & \multicolumn{2}{c}{Cost of the step} & \\
+  & & & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Error / backprop\\with gates\end{tabular}} & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Cost of the step\\with gates\end{tabular}} & \\
   \cmidrule(lr){4-5}\cmidrule(lr){6-7}
   Learning rule (study condition) & Errors between neurons & Update & on & off & on & off & What the step shows \\
   \midrule
