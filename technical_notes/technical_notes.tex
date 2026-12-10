@@ -102,8 +102,10 @@ repository.
   \href{\repo/tree/one-way-matched-strength}{\code{one-way-matched-strength}}
   (\code{axial\_coupling\_init: matched\_strength}, commit \code{4228d86}),
   \href{\repo/tree/membrane-channel-lr}{\code{membrane-channel-lr}}
-  (\code{param\_groups.membrane\_channel\_lr}, commit \code{b950364}); the last two are off
-  \code{two-way-population-network}. Study branch
+  (\code{param\_groups.membrane\_channel\_lr}, commit \code{b950364}) and
+  \href{\repo/tree/smooth-poirazi-gate}{\code{smooth-poirazi-gate}}
+  (\code{reactivation.transition\_smoothing}, commits \code{3c74005}, \code{6250b7a}); the last
+  three are off \code{two-way-population-network}. Study branch
   \href{\repo/tree/study/pcc-two-way}{\code{study/pcc-two-way}} merges all of them; folder
   \code{studies/pcc/}: \code{configs/} (one-way, two-way, matched, the coupling-strength
   control, approximate EP, soma gate with and without EP, gates inside the energy, membrane
@@ -219,6 +221,7 @@ model:
             rewiring_mode: network             # DeepST pools contacts over the whole tree
             regrowth_weight: 1.102             # regrown contacts start at this weight
             axial_coupling_init: matched_strength   # one-way tree, matched couplings
+            reactivation_transition_smoothing: 0.02 # smooth the gate's corner (0: off)
 training:
   main:
     common:
@@ -375,9 +378,9 @@ commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
   \code{CHANGELOG.md} and the regenerated options reference.
 \end{itemize}
 
-\subsection{PCC: dataset, DeepST, coupling control, channel learning rate}
+\subsection{PCC: dataset, DeepST, coupling control, channel learning rate, smoothed gate}
 
-Four branches, each with documentation, a \code{CHANGELOG.md} entry, the regenerated options
+Five branches, each with documentation, a \code{CHANGELOG.md} entry, the regenerated options
 reference and tests; all options are opt-in and default to the earlier behaviour.
 \begin{itemize}
   \item \textbf{\code{structured\_correlation} dataset} (\code{datasets/structured\_correlation.py},
@@ -396,6 +399,11 @@ reference and tests; all options are opt-in and default to the earlier behaviour
   \code{models/base.py}): an optimizer group \code{membrane\_channel} holding exactly the
   \code{RectifyingChannel} parameters; unset, they stay in \code{catch\_all} and the groups are
   unchanged.
+  \item \textbf{\code{reactivation.transition\_smoothing}} (commits \code{3c74005},
+  \code{6250b7a}; \code{activations/parametric.py}): for \code{linear\_tanh\_transition} gates,
+  $r_w(V)=V+\sigma((V-b)/w)\,(T(V)-V)$ replaces the corner at $b$, so a gate inside the energy
+  leaves no crease in it; 0 keeps the corner, other gate types reject a positive value, and a
+  soma override of another type is not smoothed.
 \end{itemize}
 
 \section{How it was checked}
@@ -450,7 +458,8 @@ reference and tests; all options are opt-in and default to the earlier behaviour
   one-way tree exactly the couplings \code{matched} gives the two-way copy, from identical
   parameters (5 tests); the channel group holds exactly the channel parameters, leaves the
   groups unchanged when unset, and at rate 0 keeps the channels fixed through an Adam step (5
-  tests).
+  tests); the smoothed gate equals the paper's at 0, stays within $w$ of it, is monotone with a
+  continuous slope, reaches every builder and is rejected for other gate types (12 tests).
   \item The library's fast test suite (8\,234 tests) passes; the only two failures also fail on
   an unmodified \code{develop} in the same environment (file-permission tests run as root).
 \end{itemize}

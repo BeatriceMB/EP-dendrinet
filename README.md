@@ -59,7 +59,10 @@ branches, listed in the technical notes).
   coupling-strength control (commits 580d6b4, 1729276); soma gate only, with and without EP;
   approximate EP on the matched gated network (1729276). Membrane-channel sweep, 24 settings x
   3 seeds (700cb4f; studies/pcc/make_membrane_sweep.py, channels.py). Gates inside the energy,
-  backpropagation, 5 seeds (a0ad70a; final); EP on it, 5 seeds (88f2b5c, running). Table 9 lists
+  backpropagation, 5 seeds (a0ad70a; final); EP on it, 5 seeds (88f2b5c, running); smoothed
+  gate, backpropagation, 5 seeds (88f2b5c, running). EP against backpropagation and which
+  samples settle, on their checkpoints: scripts/pcc_ep_gradcheck.py -> data/pcc_genergy_*.csv
+  (needs study/pcc-two-way on PYTHONPATH). Table 9 lists
   every PCC variation. Summaries:
   `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
