@@ -1669,10 +1669,12 @@ Newton stalls. EP therefore runs on a smoothed gate.
 replaces the switch at $b$ by a logistic blend of width $w$,
 $r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$ with $T$ the tanh branch: the gate follows the
 linear branch below $b$ and the tanh branch above it, and turns from one to the other smoothly
-over a width of about $w$ instead of at a corner. What it costs is a slightly different model:
-at $w=0.02$ the gate stays within 0.017 of the hard one and is monotone, and on the paper's
-one-way model it leaves accuracy unchanged (15 of 40 seeds so far: $+0.25$ points [$-0.32$,
-$+0.82$], better on 9). What it does not change is the multistability (below). On a local 3-epoch run (seed 0, CPU, including
+over a width of about $w$ instead of at a corner. It gives a slightly different model: at
+$w=0.02$ the gate stays within 0.017 of the hard one and is monotone. On the paper's one-way
+model it raises accuracy, from 94.6\% to 95.5\% ($+0.84$ points [$+0.41$, $+1.26$], better on 30
+of 40 seeds), so it is not only a speed-up: results with the smoothed gate are compared with
+the hard gate under the same training rule, never across rules. What it does not change is the
+multistability (below). On a local 3-epoch run (seed 0, CPU, including
 start-up) it cuts the time from 136\,s to 40\,s (44\,s at $w=0.01$, 33\,s at $w=0.05$). Some
 samples still miss the 50-step cap: 2\% of a batch with the hard gate, 0.4\% at $w=0.02$. They
 converge after 60--243 steps, in float32 and float64 alike. The trace of one such sample
