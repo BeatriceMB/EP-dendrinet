@@ -31,8 +31,9 @@ instead of backpropagation.
 \smallskip
 
 On the synthetic task, EP within a tree matches backpropagation; between neurons, EP across
-the whole network trains to 9\% higher error, a gap that comes from DendriNet's gates, which
-sit outside the energy. Putting the gates inside the energy closes it (error ratio 0.99), but
+the whole network loses 0.5 points of variance explained (its update's cosine with the
+gradient is 0.91), a gap that comes from DendriNet's gates, which sit outside the energy.
+Putting the gates inside the energy closes it (EP becomes exact), but
 on CIFAR-10 training steepens the gates until the energy has several minima; most samples
 that fail to settle are held back by the solver, and solving each tree exactly in one pass
 leaves 4 of 32\,768 trees unconverged. With passive dendrites and only the soma's gate, EP is
@@ -100,8 +101,8 @@ next.
 \end{enumerate}
 
 \paragraph{How the earlier results fit.} On the synthetic task, EP with the gates outside the
-energy (DendriNet's own gates, which nothing pulls back through) is approximate and trains to
-9\% higher error than backpropagation (Section~\ref{sec:ep-network}); putting the gates inside the
+energy (DendriNet's own gates, which nothing pulls back through) is approximate and explains 0.5 points less of the teacher's variance than backpropagation
+(Section~\ref{sec:ep-network}); putting the gates inside the
 energy makes it exact and closes the gap (Section~\ref{sec:genergy}). On CIFAR-10 the same
 gated-energy model became multistable after 10 epochs (Section~\ref{sec:cifar-multistable}), which led
 to the membrane channels (a 3-seed backpropagation pilot, no gain) and to the soma-gate control
@@ -331,8 +332,8 @@ study asks the same on a task where dendrites matter in the DendriNet paper.
 \paragraph{Gates on the axial link.} With the gates \emph{outside} the energy (the current
 two-way model) the parent is driven by $r_k(V_k)$ and nothing acts back through the gate.
 The steady state is unique and found in one pass, and the passive axial current obeys
-Ohm's law, but the network has no energy, so EP is approximate: 9\% higher error than
-backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}), and
+Ohm's law, but the network has no energy, so EP is approximate: 0.5 points less variance explained
+than backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}), and
 0.91 points below it inside the trees on CIFAR-10 (Section~\ref{sec:cifar-ep-approx}). With
 the gates \emph{inside} the coupling energy \eqref{eq:genergy}, EP is exact
 (Section~\ref{sec:genergy}), at two costs. Stationarity adds the current
@@ -403,7 +404,8 @@ gate inside the energy is therefore a modeling choice, of the same kind as the s
 synapses that EP across the whole network assumes between neurons
 (Section~\ref{sec:ep-network}). Its payoff is measured: with the gates outside the energy,
 where the forward drive is gated and the backward pull passive, EP keeps the direction of the
-gradient (cosine 0.96--0.98) and trains to 9\% higher error than backpropagation; with the
+gradient inside the trees (cosine 0.97) and explains 0.5 points less of the teacher's variance
+than backpropagation across the network; with the
 pull through the gate it is exact. The two-state switching of Section~\ref{sec:cifar-multistable} also
 comes from this choice: with the gates outside the energy the steady state is unique.
 
@@ -451,32 +453,49 @@ networks use the library's DendriNet forward pass.
 \subsection{Where EP's gap comes from}
 \label{sec:results}
 
-On the resistive model, EP's error is 12\% higher than backpropagation's.
-Table~\ref{tab:ladderrows} adds the three differences between the two one at a time and gives
-the cost of each step: \ding{172}~EP replaces backpropagation inside each tree, with hidden
-neurons still given their exact error (a measuring tool, not a learning rule);
-\ding{173}~hidden neurons instead receive DendriNet's scalar error broadcast, the output error
-scaled by their own slope; \ding{174}~the update is the difference of two nudged states in
-single precision instead of the closed form. The broadcast is the main cost. On this task, where the dendritic gates do not matter, EP
-within a tree is as good as backpropagation; the open problem is credit assignment between
-neurons.
+Two measures compare each learning rule with backpropagation (Table~\ref{tab:ladderrows}).
+The first is the \emph{alignment} of its update with the gradient: the cosine between the
+rule's update and backpropagation's, on the same network in the same state, on a fixed batch
+of 1\,024 training samples at epochs 0, 2, 10 and 20 of a backpropagation run (64 networks:
+both teacher kinds, depths 2 and 4, zero to three hidden layers, gates on and off, two seeds).
+It tests the rule directly and does not need a hard task. The second is the \emph{fit}: the
+share of the teacher's output variance that the trained student explains on validation data.
+The task is easy, so the fit is a weak measure: backpropagation explains 94--95\%, and every
+rule comes within 2.5 points of it.
+
+Table~\ref{tab:ladderrows} adds the three differences between EP and backpropagation one at a
+time: \ding{172}~EP replaces backpropagation inside each tree, with hidden neurons still given
+their exact error (a measuring tool, not a learning rule); \ding{173}~hidden neurons instead
+receive DendriNet's scalar error broadcast, the output error scaled by their own slope;
+\ding{174}~the update is the difference of two nudged states in single precision instead of the
+closed form. The broadcast is the main cost on both measures, but they disagree on its size.
+Its update points far from the gradient (cosine 0.36 with gates, 0.49 without; slightly
+negative at the start of training), and the hidden neurons' updates are 20--90 times too large,
+yet the student loses only 0.8--1.3 points of variance explained. Adam rescales each
+parameter's step, and the output neuron, whose update is correct, can do most of the fitting.
+The alignment says how good the rule is; the fit says how little this task asks of it. On this
+task, where the dendritic gates do not matter, EP within a tree is as good as backpropagation;
+the open problem is credit assignment between neurons.
 
 The gate settings test the learning rule, not the task. Theory says EP inside a resistive tree
 equals backpropagation exactly without gates; with gates it is only approximate, because
 DendriNet's gates sit outside the energy. That is why each row is run both ways:
 \begin{itemize}
-  \item \ding{172}: gates off is the control, where theory says the cost must be 1.00, and it
-  is. Gates on measures what the gates' approximation costs: 1.01, nothing measurable in
-  networks with hidden layers, on a task where the gates do not matter (they are frozen,
-  copied from the teacher and stay shallow). On PCC, where they do, the same approximation
-  learns no more than a passive tree (Section~\ref{sec:pcc-gates}). This is the one place where the on/off split carries the
-  argument.
-  \item \ding{173}: the split only shows that the broadcast's cost holds either way (1.17 with
-  gates, 1.12 without); it is a robustness check.
+  \item \ding{172}: gates off is the control, where theory says the update must be the
+  gradient, and it is (cosine 1.000; fit unchanged). With gates on, EP misses the gate slopes:
+  its update keeps the gradient's direction (cosine 0.97) but is 1.5 times too large, and the
+  fit changes by nothing measurable ($+0.1$ points), on a task where the gates do not matter
+  (they are frozen, copied from the teacher and stay shallow). On PCC, where they do, the same
+  approximation learns no more than a passive tree (Section~\ref{sec:pcc-gates}). This is the
+  one place where the on/off split carries the argument.
+  \item \ding{173}: the split only shows that the broadcast's cost holds either way; it is a
+  robustness check.
   \item \ding{174}: the split shows that the float32 rounding problem appears mainly without
-  gates (1.28 against 1.02); this is an observation, not something the argument needs.
-  \item The last two rows were run with gates on only, because there the question is how to
-  make EP exact with gates.
+  gates ($-1.7$ points against $-0.1$): late in training rounding erodes the output neuron's
+  update (cosine with its gradient 0.15 without gates, 0.33 with, at epoch 20). This is an
+  observation, not something the argument needs.
+  \item The fit of the last two rows was measured with gates on only, because there the
+  question is how to make EP exact with gates.
 \end{itemize}
 The gates and the sigmoid between neurons are frozen and copied from the teacher; only
 synaptic weights and couplings are learned. The split therefore does not ask whether gates
@@ -487,54 +506,58 @@ energy.
 \begin{table}[!tbp]
   \centering\footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.135\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}cccc>{\raggedright\arraybackslash}X@{}}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}cccccc>{\raggedright\arraybackslash}X@{}}
   \toprule
-  & & & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Error / backprop\\with gates\end{tabular}} & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Cost of the step\\with gates\end{tabular}} & \\
-  \cmidrule(lr){4-5}\cmidrule(lr){6-7}
-  Learning rule (study condition) & Errors between neurons & Update & on & off & on & off & What the step shows \\
+  & & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Alignment with\\backprop, gates\end{tabular}}
+    & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Variance expl.\\(\%), gates\end{tabular}}
+    & \multicolumn{2}{c}{\begin{tabular}{@{}c@{}}Change of the\\step, gates\end{tabular}} & \\
+  \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+  Learning rule (study condition) & Errors between neurons & on & off & on & off & on & off & What the step shows \\
   \midrule
-  Backpropagation (\code{res\_bp}) & backprop & exact gradient & 1 & 1 & & & reference \\
+  Backpropagation (\code{res\_bp}) & backprop & 1 & 1 & 94.0 & 95.3 & & & reference \\
   \addlinespace
-  \ding{172} EP inside trees (\code{res\_ep\_exact}) & each neuron's exact error, by backprop
-  (a measuring tool) & closed form & 1.01 & 1.00 & 1.01 & 1.00 & nothing measurable on a task where the gates do not matter; EP misses the gate slopes but
-  keeps their direction (cosine 0.96--0.98); single gated neurons pay 8\%. Not so where they do
-  (PCC, Section~\ref{sec:pcc-gates}) \\
+  \ding{172} EP inside trees (\code{res\_ep\_exact}) & exact, by backprop (a measuring tool) & 0.97 & 1.00 & 94.1 & 95.3 & $+0.1$ & 0.0 & misses the
+  gate slopes: right direction, 1.5$\times$ too large; no cost where the gates do not matter,
+  but see PCC (Section~\ref{sec:pcc-gates}) \\
   \addlinespace
   \ding{173} + scalar broadcast (\code{res\_ep\_limit}; Resistive + EP) & output error, scaled by
-  each neuron's slope & closed form & 1.17 & 1.12 & \textbf{1.17} & \textbf{1.12} & the main cost; grows with depth, from 8\% (single
-  neurons) to 26\% (three hidden layers) \\
+  each neuron's slope & \textbf{0.36} & \textbf{0.49} & 92.8 & 94.5 & $\mathbf{-1.3}$ &
+  $\mathbf{-0.8}$ & the main cost: hidden updates point far from the gradient, 20--90$\times$ too large;
+  $-2.0$ points with three hidden layers \\
   \addlinespace
-  \ding{174} + finite nudge (\code{res\_ep}) & scalar broadcast & two nudged states, float32 &
-  1.20 & 1.44 & 1.02 & 1.28 & avoidable rounding; closed form used from here on \\
+  \ding{174} + finite nudge in float32 (\code{res\_ep}) & scalar broadcast & 0.35 & 0.44 & 92.7
+  & 92.8 & $-0.1$ & $-1.7$ & avoidable rounding of the output neuron's update; closed form from here on \\
   \midrule
-  \multicolumn{8}{@{}l}{\emph{Replacing the scalar broadcast \ding{173}}} \\
-  EP across the network (\code{res\_ep\_sym}) & EP, through symmetric synapses & closed form &
-  1.09$^{*}$ & -- & 1.06$^{*}$ & -- & against \ding{172}; flat in depth, works for several
-  outputs; the rest is the gates (Section~\ref{sec:ep-network}) \\
+  \multicolumn{9}{@{}l}{\emph{Replacing the scalar broadcast \ding{173}}} \\
+  EP across the network (\code{res\_ep\_sym}) & EP, through symmetric synapses & 0.91 & 1.00 &
+  92.7$^{*}$ & -- & $-0.3^{*}$ & -- & against \ding{172}: exact without gates; with them, errors
+  between neurons miss the gate slopes (Section~\ref{sec:ep-network}) \\
   \addlinespace
   Gates inside the energy (\code{res\_genergy}) & EP, through symmetric synapses &
-  small-nudge limit & 0.99$^{*}$ & -- & 0.91$^{*}$ & -- & against the row above; EP becomes exact
-  and matches backprop, at 4--8$\times$ the cost (Section~\ref{sec:genergy}) \\
+  1.00$^{\dagger}$ & -- & 93.3$^{*}$ & -- & $+0.5^{*}$ & -- & against the row above: EP exact, fits as
+  well as backprop, at 4--8$\times$ the cost (Section~\ref{sec:genergy}) \\
   \bottomrule
   \end{tabularx}
   \caption{The learning rules compared on the teacher--student task, from backpropagation to
   EP. Every rule trains the resistive (two-way) student; teachers are one-way and two-way in
-  equal numbers, pooled (the step costs are the same for each kind). Rows \ding{172}--\ding{174} each change one thing from the row above; the last two
-  replace the scalar broadcast. Error / backprop: validation NMSE divided by that of
-  backpropagation on the same runs, geometric mean over paired runs in networks with 1--3
-  hidden layers (384 pairs per entry), with DendriNet's dendritic
-  gates on or off in both teacher and student; without gates EP inside a tree is exact, so the
-  gates-off column is the control. Cost of the step: the same ratio between the row and the one it changes, so
-  the costs of \ding{172}--\ding{174} multiply to the error of \ding{174}. 95\% seed-bootstrap
-  intervals, gates on / off: \ding{172} [0.99, 1.02] / [0.99, 1.01]; \ding{173} [1.14, 1.20] /
-  [1.09, 1.14]; \ding{174} [1.00, 1.05] / [1.24, 1.33]; EP across the network [1.05, 1.06]; gates inside
-  the energy [0.91, 0.92]. $^{*}$Sweeps of
-  Sections~\ref{sec:ep-network} and~\ref{sec:genergy}: 1, 4 or 10 outputs, gates on only,
-  1\,152 pairs. --: not run.}
+  equal numbers, pooled. Rows \ding{172}--\ding{174} each change one thing from the row above;
+  the last two replace the scalar broadcast. DendriNet's dendritic gates are on or off in both
+  teacher and student; without gates EP inside a tree is exact, so the gates-off column is the
+  control. Alignment: cosine between the rule's update and backpropagation's gradient on the
+  same network, mean over 4 checkpoints of backpropagation training in 24 networks with 1--3
+  hidden layers, one output (Section~\ref{sec:results}). Variance explained: $100\,(1-$NMSE$)$
+  on validation data, mean over the trained runs with 1--3 hidden layers (384 per entry).
+  Change of the step: paired change in variance explained, in percentage points, between the
+  row and the one it changes; 95\% seed-bootstrap intervals, gates on / off: \ding{172}
+  [$-0.1$, $+0.5$] / [$-0.0$, $+0.1$]; \ding{173} [$-1.5$, $-1.0$] / [$-1.0$, $-0.6$];
+  \ding{174} [$-0.4$, $+0.2$] / [$-2.3$, $-1.3$]; EP across the network [$-0.38$, $-0.30$];
+  gates inside the energy [$+0.51$, $+0.58$]. $^{*}$Sweeps of Sections~\ref{sec:ep-network}
+  and~\ref{sec:genergy}: 1, 4 or 10 outputs, gates on, 1\,152 pairs; backpropagation explains
+  93.2\% there. $^{\dagger}$By construction: the update is the small-nudge limit of EP, which
+  equals this model's gradient; genuine EP with finite nudges matches it to cosine
+  $1.00000000$. --: not run.}
   \label{tab:ladderrows}
 \end{table}
-
-
 
 \subsection{EP across the whole network}
 \label{sec:ep-network}
@@ -546,14 +569,16 @@ network is one energy-based system. Each synapse returns to its presynaptic neur
 EP already uses for its own update, (voltage $-$ reversal potential) $\times$ voltage change,
 weighted by the synapse; a hidden neuron's error is the sum over its synapses times its own
 slope (study condition \code{res\_ep\_sym}). Without gates this is the backpropagation gradient
-(cosine $1.0000$); with gates it is approximate, because the gates sit outside the energy. The
-symmetric weights are EP's ``weight transport'' assumption.
+(cosine $1.000$); with gates it is approximate, because the gates sit outside the energy, and
+its alignment falls with depth (0.94, 0.90 and 0.89 with one to three hidden layers, against
+0.97 inside the trees alone). The symmetric weights are EP's ``weight transport'' assumption.
 
-With 1, 4 or 10 outputs (3\,456 evaluation runs), EP across the network trains to 9\% higher
-error than backpropagation, the same for every number of outputs and hidden layers (with one output: 1.09, 1.06 and
-1.10 for one to three hidden layers, against 1.11, 1.16 and 1.26 for the broadcast). It removes the broadcast's growth with depth and extends EP
-to several outputs. The remaining 9\% comes from the gates: 3\% inside the trees and 6\% in the
-errors passed between neurons, which also leave out the gate slopes.
+With 1, 4 or 10 outputs (3\,456 evaluation runs), EP across the network explains 0.5 points
+less of the teacher's variance than backpropagation (92.7\% against 93.2\%), about the same for
+every number of outputs (0.4--0.55 points). With one output it loses 0.4, 0.0 and 0.8 points
+with one to three hidden layers, against 0.9, 0.6 and 2.0 for the broadcast, and it extends EP
+to several outputs. The remaining 0.5 points come from the gates: 0.15 inside the trees and
+0.34 in the errors passed between neurons, which also leave out the gate slopes.
 
 \subsection{Gates inside the energy}
 \label{sec:genergy}
@@ -574,9 +599,10 @@ double precision; study condition \code{res\_genergy}). On this model, genuine E
 backpropagation with the gates on, across the whole network (cosine $1.00000000$, against
 0.96--0.98 with the gates outside).
 
-On the same grid (1\,152 evaluation runs), EP on this model trains to the same error as
-backpropagation on today's model (ratio $0.99$, $p=0.83$), where EP with the gates outside was
-9\% worse, at 4--8 times the cost per run. On this short task
+On the same grid (1\,152 evaluation runs), EP on this model fits the teacher as well as
+backpropagation on today's model (93.3\% of the variance explained against 93.2\%, $+0.05$
+points $[-0.03, +0.18]$, $p=0.83$), where EP with the gates outside lost 0.5 points, at 4--8
+times the cost per run. On this short task
 the gates stay shallow; on CIFAR-10 training steepens them until the energy has several minima
 (Section~\ref{sec:cifar-multistable}).
 

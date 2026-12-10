@@ -27,8 +27,17 @@ branches, listed in the technical notes).
 - Table 3 (3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the stage-2 results of
   resistive_ablation_01, resistive_bp_vs_ep_01 and resistive_genergy_01.
   `python scripts/fig_ladder.py ~/runs/resistive_ablation_01 ~/runs/resistive_bp_vs_ep_01 ~/runs/resistive_genergy_01`
-  writes data/fig_ladder_data.csv (the numbers) and a figure of them, fig_ladder.pdf, which is no
-  longer in the report. data/table3_by_teacher.csv splits the step costs by teacher kind.
+  writes data/fig_ladder_data.csv (error ratios; a figure of them, fig_ladder.pdf, is no longer
+  in the report). data/table3_by_teacher.csv splits those ratios by teacher kind.
+  Table 3 now reports two measures instead of error ratios:
+  - Variance explained and the paired change of each step:
+    `python scripts/table3_variance_explained.py ~/runs > data/table3_variance_explained.csv`.
+  - Alignment (cosine of each rule's update with the backprop gradient, and norm ratio) at epochs
+    0, 2, 10 and 20 of backprop training, 64 networks:
+    `python scripts/table3_alignment.py <studies/dendritic_depth> <src> ~/runs/resistive_ablation_01 data/table3_alignment_raw.jsonl 2`,
+    run with the dendrinet-genergy worktree of dendrinet-exp (commit 9da51fb), torch 2.9.1, CPU,
+    about 5 minutes on 2 cores; data/table3_alignment_by_epoch.csv summarises it (1-3 hidden
+    layers).
 - EP across the whole network (3.3): ~/runs/resistive_bp_vs_ep_01 (3,456 runs, commit
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
