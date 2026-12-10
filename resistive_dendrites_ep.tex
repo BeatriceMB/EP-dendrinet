@@ -1419,7 +1419,11 @@ of each batch sits on the crease and contributes no gradient, which may slow lea
 (centred nudge $\beta=0.001$, nudged phases in float64), under the same 3\,000-epoch cap and early
 stopping. An epoch takes about 205\,s, 11 times backpropagation's, so a 48-hour job reaches about
 epoch 830. With the paper's gate these runs compare two different errors on the samples that
-reach the crease, not EP with the gradient.
+reach the crease, not EP with the gradient. Interim: at epochs 50, 100 and 150, EP's validation
+loss is above backpropagation's for the same seed in all 13 comparisons so far (1.29--1.35
+against 1.26--1.30), although few samples are unsettled this early (0--0.4\% at initialisation).
+A few unsettled samples can spoil a whole batch's EP update (above), which would explain it; the
+EP runs' own checkpoints have not been checked.
 
 \paragraph{Next.} The smoothed gate together with leaving unsettled samples out of each update,
 trained by backpropagation and by EP on 2--3 seeds at the same epoch budget, checking during
