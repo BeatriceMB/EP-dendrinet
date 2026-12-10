@@ -99,50 +99,15 @@ def draw(d, out):
                          "xtick.direction": "out", "ytick.direction": "out",
                          "savefig.bbox": "standard"})
     n1, n2, n3 = r"\ding{172}", r"\ding{173}", r"\ding{174}"
-    fig = plt.figure(figsize=(6.5, 5.15))
-    axB = fig.add_axes([0.305, 0.11, 0.335, 0.43])
-    axC = fig.add_axes([0.735, 0.11, 0.15, 0.43])
-    axA = fig.add_axes([0.005, 0.665, 0.99, 0.265])
-    axA.set_xlim(0, 1); axA.set_ylim(0, 1); axA.axis("off")
+    fig = plt.figure(figsize=(6.5, 3.45))
+    axB = fig.add_axes([0.305, 0.1652, 0.335, 0.6406])
+    axC = fig.add_axes([0.735, 0.1652, 0.15, 0.6406])
 
     def head(x, y, letter, title):
         fig.text(x, y, r"\textbf{%s}\vphantom{Ih}" % letter, fontsize=10, va="top", ha="left")
         fig.text(x + 0.025, y, title, fontsize=9.5, va="top", ha="left", linespacing=1.25)
 
-    # a: the ladder of training methods. Lines starting with "*" are bold: what the arrow into
-    # the box changes.
-    def box(x, y, w, h, lines, ec, fc="white", lw=1.0):
-        axA.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.012",
-                                     ec=ec, fc=fc, lw=lw))
-        txt = "\n".join(r"\textbf{%s}" % l[1:] if l.startswith("*") else l for l in lines)
-        axA.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=8, linespacing=1.2)
-
-    def arr(p0, p1, **k):
-        axA.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=8, color="0.3",
-                                      lw=0.9, shrinkA=0, shrinkB=0, **k))
-
-    bw, bh, y1, y2 = 0.20, 0.44, 0.55, 0.0
-    xs = [0.0, 0.265, 0.53, 0.795]
-    box(xs[0], y1, bw, bh, ["backpropagation", "(exact gradient)"], "0.35", fc="0.94")
-    box(xs[1], y1, bw, bh, ["*EP inside each tree;", "exact errors between", "neurons (by backprop)"],
-        SER["exact"][0], lw=1.3)
-    box(xs[2], y1, bw, bh, ["EP inside each tree;", "*one scalar error,", "*broadcast to every", "*hidden neuron"],
-        SER["broadcast"][0], lw=1.3)
-    box(xs[3], y1, bw, bh, ["EP inside each tree;", "scalar broadcast;", "*update by finite", "*nudge, float32"], "0.35")
-    for i, lab in enumerate([n1, n2, n3]):
-        arr((xs[i] + bw, y1 + bh / 2), (xs[i + 1], y1 + bh / 2))
-        axA.text((xs[i] + bw + xs[i + 1]) / 2, y1 + bh / 2 + 0.04, lab, ha="center", va="bottom", fontsize=10)
-    box(xs[2], y2, bw, bh, ["EP inside each tree;", "*own error for each", "*neuron, by EP", "(symmetric weights)"],
-        SER["sym"][0], lw=1.3)
-    box(xs[3], y2, bw, bh, ["EP in trees and", "between neurons;", "*gates inside the", "*energy (EP exact)"],
-        SER["genergy"][0], lw=1.3)
-    xv = xs[1] + 0.025
-    arr((xv, y1), (xs[2], y2 + bh / 2), connectionstyle="angle,angleA=-90,angleB=0,rad=0")
-    arr((xs[2] + bw, y2 + bh / 2), (xs[3], y2 + bh / 2))
-    head(0.005, 0.99, "a", "The ladder: each box trains the same network a different way; "
-         "bold is what the arrow into it changes")
-
-    # b: each method of the ladder's top row, against backprop
+    # a: each method of Table 3's first four rows, against backprop
     B = d[d.panel == "B"]
     names = ["backpropagation", "EP inside each tree;\nexact errors between neurons",
              "EP inside each tree;\nscalar broadcast", "EP inside each tree;\nscalar broadcast;\nfinite nudge, float32"]
@@ -169,9 +134,9 @@ def draw(d, out):
            Line2D([], [], marker="o", ls="-", color=ORANGE, mfc=ORANGE, ms=4.5, label="gates off"),
            Line2D([], [], marker="o", ls="none", color="0.4", mfc="white", ms=4.5, label="interval includes 1")]
     axB.legend(handles=leg, loc="upper right", handlelength=1.5, borderaxespad=0.1, bbox_to_anchor=(1.03, 1.03))
-    head(0.005, 0.625, "b", "EP inside trees costs nothing;\nthe scalar broadcast opens the gap")
+    head(0.005, 0.985, "a", "EP inside trees costs nothing;\nthe scalar broadcast opens the gap")
 
-    # c: by hidden layers
+    # b: by hidden layers
     C = d[d.panel == "C"]
     offs = {"exact": -0.09, "broadcast": -0.03, "sym": 0.03, "genergy": 0.09}
     labs = {"exact": "exact\nerrors", "broadcast": "scalar\nbroadcast",
@@ -192,7 +157,7 @@ def draw(d, out):
     axC.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
     axC.set_xlim(-0.2, 3.15); axC.set_xticks([0, 1, 2, 3])
     axC.set_xlabel("hidden layers $h$"); axC.set_ylabel("error ratio, EP / backpropagation")
-    head(0.665, 0.625, "c", "Broadcast cost grows with depth;\nEP between neurons stops it")
+    head(0.665, 0.985, "b", "Broadcast cost grows with depth;\nEP between neurons stops it")
     fig.savefig(out, backend="pgf")
     plt.close(fig)
 
