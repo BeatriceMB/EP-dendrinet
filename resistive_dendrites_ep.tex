@@ -120,7 +120,8 @@ next.
   learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}). On contextual
   EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
   gate ($+0.02$ points); a strong, sharp channel is next. \emph{On PCC, EP with the paper's gate is
-  not a test of EP (Section~\ref{sec:pcc-genergy}); the smoothed gate is running.}
+  not a test of EP (Section~\ref{sec:pcc-genergy}); with a smoothed gate the model learns as
+  slowly as with the paper's gate.}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
 \end{enumerate}
 
@@ -1254,7 +1255,7 @@ Table~\ref{tab:pcc-all} summarises the models trained on PCC.
     7 & Membrane channels (Proposal A) & backprop. & 39--50 (24 settings, 3 seeds) & Does not learn PCC at any setting tried; training switches most channels off (\S\ref{sec:pcc-membrane}) \\
     8 & Gates inside the energy & backprop. & 84.3 (5 seeds) & Learns PCC, 10 points below row 3; 12.5--22.7\% of samples end on the gate's crease (\S\ref{sec:pcc-genergy}) \\
     9 & Gates inside the energy & EP & stopped at epoch 150--200 & Not a test of EP: 14--27\% of samples on the crease, where no update is defined \\
-    10 & Gates inside the energy, smoothed gate & backprop. & running (5 seeds) & No crease; EP equals backpropagation on settled samples \\
+    10 & Gates inside the energy, smoothed gate & backprop. & 80.1 (1 seed; 4 stopped) & No crease, and EP equals backpropagation on settled samples, but learns as slowly as row 8 \\
     \bottomrule
   \end{tabularx}
   \caption{Models trained on PCC. Test accuracy of the best-validation checkpoint, mean over 40
@@ -1375,7 +1376,9 @@ whereas the gated network reaches its final loss by epoch 200. The cause of the 
 known. Candidates: the model computes differently (the parent pulls each child's voltage
 through the gate's slope, so branches no longer integrate independently); the gate's $m$ and
 $b$, the learning rates and the initialisation were chosen for the paper's model; and many
-samples end on the crease described next.
+samples end on the crease described next. The model learns slowly from the start: at epoch
+200 its validation loss is 1.25--1.27, against 1.02--1.06 for the gated network (seeds 0--4).
+Each epoch also costs about 90 times as much (about 18\,s against 0.2\,s).
 
 \paragraph{The gate's corner is a crease in the energy.} The gate's slope jumps from 1 to 4 at
 $b$. Outside the energy this is harmless: each branch's output is computed once, and
@@ -1424,11 +1427,18 @@ threshold, 0.4--1.2\% are unsettled, and on the settled samples EP's update equa
 still spoil a batch's update (EP off by 72 and 88\% on two of the three models when they are
 included), so they must also be left out of each update. On the paper's one-way model the
 smoothed gate raises accuracy from 94.6 to 95.5\% ($+0.84$ points [$+0.41$, $+1.26$], 30 of 40
-seeds), for reasons not yet understood; its effect on the gates-inside model is not known yet.
+seeds), for reasons not yet understood. On the gates-inside model it does not change how the
+model learns. Seed 4 finished at 80.1\% (77.4\% with the paper's gate); seeds 0--3 were stopped
+at epochs 600--2\,500, since at matched epochs their validation losses overlap those with the
+paper's gate (1.20--1.27 against 1.21--1.26 at epoch 500; 1.17--1.20 against 1.17--1.21 at
+epoch 1\,000) at the same cost per epoch, so finishing them would have taken days of GPU time
+for little information. The slow learning is therefore not caused by the crease.
 
-\paragraph{Next.} The smoothed gate together with leaving unsettled samples out of each update,
-trained by backpropagation and by EP on 2--3 seeds at the same epoch budget, checking during
-training that EP's update stays equal to the gradient.
+\paragraph{Next.} An EP test on this model is informative only once backpropagation trains it
+well, so the first question is why it learns slowly (for instance, short runs varying the
+couplings' learning rate and starting strength). Then the smoothed gate with unsettled samples
+left out of each update, trained by backpropagation and by EP on 2--3 seeds at the same epoch
+budget, checking during training that EP's update stays equal to the gradient.
 
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
 \code{one-way-matched-strength}, \code{membrane-channel-lr} and \code{smooth-poirazi-gate};
