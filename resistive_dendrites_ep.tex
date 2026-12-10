@@ -79,7 +79,7 @@ next.
   \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
   and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
   as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
-  Section~\ref{sec:cifar-passive}). With the paper's gates kept outside the energy, EP's
+  Section~\ref{sec:cifar-ep-passive}). With the paper's gates kept outside the energy, EP's
   approximation for the passive tree trains 0.91 points below backpropagation and keeps only
   about a third of a point of what the gates add (Section~\ref{sec:cifar-ep-approx}): on this
   task, exactness matters. On PCC, where the task depends on the gates, the approximation
@@ -92,7 +92,7 @@ next.
   for contextual EMNIST (stage 1).}
   \item \textbf{If so, where can the nonlinearity sit so that EP stays exact?} The candidates
   (Section~\ref{sec:gates}) are gates inside the energy (exact, but multistable once trained;
-  needs the per-tree solver of Section~\ref{sec:cifar-multistable}), rectifying membrane channels
+  needs the per-tree solver of Section~\ref{sec:cifar-converge}), rectifying membrane channels
   (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
   how much of the gated network's accuracy it recovers. On PCC, Proposal A recovers little at
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
@@ -1074,7 +1074,8 @@ commit \code{6509b3c}), 20 seeds; its steady state is one linear tree solve.
   \caption{CIFAR-10, the paper's primary network. (A) Test accuracy of each model: dots are
   seeds, bars means with 95\% seed-bootstrap intervals; middle, the paired difference from
   the paper's one-way model; right, the epoch of the best validation loss. (B) The paired
-  difference that each change makes. The membrane pilot has 3 seeds. Script: \code{studies/resistive\_cifar/plot\_accuracy.py}.}
+  difference that each change makes. The membrane pilot has 3 seeds; its difference is paired
+  on those seeds (one-way averages 51.49\% there). Script: \code{studies/resistive\_cifar/plot\_accuracy.py}.}
   \label{fig:cifar-accuracy}
 \end{figure}
 
@@ -1571,7 +1572,10 @@ Ratios are two-way time over one-way time. With the library's optimised path
 15--20\% more for the forward pass and 20--35\% more for training on a GPU, rising with tree
 depth as the computation grows. At these sizes the GPU is still partly overhead-bound; the
 remaining cost is mainly an extra sparse summation per level and its memory traffic, which a
-fused single-pass kernel could largely remove.
+fused single-pass kernel could largely remove. These ratios time the dendritic network
+alone. A whole CIFAR-10 epoch also loads data and runs the readout and the optimizer, which
+dilute that cost: there two-way coupling adds 2\% per epoch (2.83 against 2.77\,s,
+Table~\ref{tab:cifar-coupling}).
 
 \paragraph{Energy-based variants.} The gated-energy model costs 4--8 times as much per run as
 one-pass backpropagation on CPU on the synthetic task, and on CIFAR-10 after training 23
