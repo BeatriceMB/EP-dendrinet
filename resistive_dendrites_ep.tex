@@ -499,23 +499,6 @@ No run diverged.
   \label{tab:main}
 \end{table}
 
-\begin{figure}[!tbp]
-  \centering
-  \includegraphics[width=\linewidth]{fig_ratios.pdf}
-  \caption{Validation error of Resistive + BP divided by that of Standard + BP on the same seed
-  (same teacher, data and initial weights), for every teacher, optimiser, tree depth and number
-  of hidden layers; gates on. Filled: couplings started at the standard model's effective
-  strength (matched start); open: default start. Both come from the coupling sweep
-  (Appendix~\ref{app:coupling}), whose default-start and Standard + BP runs are identical to the
-  main sweep's. Points: geometric means over 16 seeds; bars: 95\% intervals from 10\,000
-  bootstrap resamples of the seeds; single seeds are not drawn
-  (\code{data/fig\_ratios\_data.csv} gives each point's range). Log scale; below 1, the
-  resistive model has lower error. Resistive + EP was run at the default start only; it is
-  compared with Standard + BP in Figure~\ref{fig:ratios-default}. Script:
-  \code{scripts/fig\_ratios.py}.}
-  \label{fig:ratios}
-\end{figure}
-
 \paragraph{At the default start and pooled, resistive dendrites help when the task has
 two-way structure and cost nothing otherwise.} Pooled over everything, with the couplings at
 their default start, Resistive + BP has lower error than Standard + BP in
@@ -530,25 +513,19 @@ standard-teacher tasks as well as the standard model does, while the standard mo
 resistive-teacher tasks clearly worse. Gates do not change the picture (ratio $0.90$ with
 gates, $0.92$ without).
 
-\paragraph{Setting by setting, the effect depends on where the couplings start.} The pooled
-ratios average effects of opposite sign. With the default start (open markers in
-Figure~\ref{fig:ratios}; with Resistive + EP in Figure~\ref{fig:ratios-default}), single
-neurons have lower error with two-way coupling in every setting (ratios $0.35$--$0.89$) and
-depth-2 trees are at or below the standard model's error almost everywhere, but depth-4 trees
-with hidden layers have 28--76\% higher error under normalised SGD on both teachers
-($1.28$--$1.76$), and under Adam they are worse or level on standard teachers
-($1.04$--$1.50$). These losses come from where the couplings start: two-way coupling makes
-the effective coupling $gh/(g+h)$ weaker than $g$, and the couplings barely move during
-training (Appendix~\ref{app:coupling}). Starting the couplings so that the effective coupling
-matches the standard model's (filled markers) removes them. The resistive model then has
-lower or equal error in 31 of the 32 settings; the deep networks go from a ratio of $1.45$
-$[1.41, 1.49]$ to $0.99$ $[0.96, 1.01]$ under normalised SGD and from $0.90$ to $0.61$ under
-Adam. The one remaining loss is in depth-4 trees with three hidden layers on a standard
-teacher under normalised SGD ($1.11$ $[1.06, 1.18]$). Two limits apply. The matched start was
-run with backpropagation only, so the EP results below (Table~\ref{tab:main},
-Figure~\ref{fig:ladder}) are all at the default start. And without a control in which the
-standard model's couplings are strengthened too, the matched-start advantage cannot yet be
-attributed to two-way coupling rather than to coupling strength.
+\paragraph{Setting by setting, the losses are a matter of coupling strength.} The pooled
+ratios average effects of opposite sign (Appendix~\ref{app:coupling}). With the default
+couplings, two-way coupling lowers the error of single neurons in every setting (ratios
+$0.35$--$0.89$) and of depth-2 trees almost everywhere, but depth-4 trees with hidden layers
+have 28--76\% higher error under normalised SGD on both teachers ($1.28$--$1.76$;
+Figure~\ref{fig:ratios-default}). Two-way coupling makes the effective coupling $gh/(g+h)$
+weaker than $g$, and the couplings barely move during training. Raising them to the one-way
+strength removes these losses: the resistive model then has lower or equal error in 31 of the
+32 settings (Figure~\ref{fig:ratios}). On PCC, a one-way tree given the same stronger couplings
+gains as much as the two-way tree (Section~\ref{sec:pcc-coupling}), so there the effect is
+coupling strength, not two-way coupling; the same control on this task is pending. The EP
+results below (Table~\ref{tab:main}, Figure~\ref{fig:ladder}) all use the default
+couplings.
 
 \paragraph{EP without backpropagation is on par with standard DendriNet trained with
 backpropagation.} Resistive + EP against Standard + BP has an overall ratio of $1.01$
@@ -1985,6 +1962,23 @@ exactly.
 
 \begin{figure}[!tbp]
   \centering
+  \includegraphics[width=\linewidth]{fig_ratios.pdf}
+  \caption{Validation error of Resistive + BP divided by that of Standard + BP on the same seed
+  (same teacher, data and initial weights), for every teacher, optimiser, tree depth and number
+  of hidden layers; gates on. Filled: couplings started at the standard model's effective
+  strength (matched start); open: default start. Both come from the coupling sweep
+  (Appendix~\ref{app:coupling}), whose default-start and Standard + BP runs are identical to the
+  main sweep's. Points: geometric means over 16 seeds; bars: 95\% intervals from 10\,000
+  bootstrap resamples of the seeds; single seeds are not drawn
+  (\code{data/fig\_ratios\_data.csv} gives each point's range). Log scale; below 1, the
+  resistive model has lower error. Resistive + EP was run at the default start only; it is
+  compared with Standard + BP in Figure~\ref{fig:ratios-default}. Script:
+  \code{scripts/fig\_ratios.py}.}
+  \label{fig:ratios}
+\end{figure}
+
+\begin{figure}[!tbp]
+  \centering
   \includegraphics[width=\linewidth]{fig_ratios_default.pdf}
   \caption{The comparison of Figure~\ref{fig:ratios} at the default start, with
   Resistive + EP as well (main sweep, Section~\ref{sec:results}): validation error of each
@@ -2003,7 +1997,9 @@ coupling reaches the $10g$ cap and the effective coupling only $0.20$ (tips) and
 (next level) of the standard model's; every level above matches exactly ($1.00$). The
 matched model is therefore, if anything, still under-coupled near the tips. The comparison
 lacks a control in which the standard model's couplings are strengthened too, so the gain
-cannot yet be attributed to two-way coupling rather than to coupling strength. The paper's
+cannot yet be attributed to two-way coupling rather than to coupling strength. On PCC that
+control has been run, and a one-way tree with the same couplings gains as much
+(Section~\ref{sec:pcc-coupling}); on this task it is pending. The paper's
 CIFAR-10 network (40E/10I contacts per compartment) is also under-coupled at the default
 start, though less: measured on CIFAR-10 images, $g h/(g+h)$ is $0.60$, $0.77$, $0.79$ and
 $0.70$ of $g$ from the tips to the soma, and $h$ exceeds $g$ at every level, so an exact
