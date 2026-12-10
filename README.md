@@ -19,15 +19,9 @@ branches, listed in the technical notes).
 
 ## Provenance of the results (section numbers of the main document)
 
-- Synthetic benchmark (3.1-3.2): cluster sweep ~/runs/resistive_ablation_01 (9,424 runs,
-  commit 3ba1133, torch 2.9.1). Figures fig_curves.pdf (resistive_report.py) and fig_ratios.pdf
-  (matched vs default start, from ~/runs/resistive_coupling_01) with its appendix counterpart
-  fig_ratios_default.pdf (default start, with EP):
-  `python scripts/fig_ratios.py ~/runs/resistive_ablation_01 ~/runs/resistive_coupling_01`
-  (data/fig_ratios_data.csv, data/fig_ratios_default_data.csv); tables
-  tab_main.tex, tab_ladder.tex, tab_cells.tex. Regenerate with
-  studies/dendritic_depth/resistive_analyze.py and resistive_report.py on branch
-  study/resistive-ep (commit c08b386).
+- Synthetic benchmark (3): cluster sweep ~/runs/resistive_ablation_01 (9,424 runs,
+  commit 3ba1133, torch 2.9.1), branch study/resistive-ep (commit c08b386);
+  studies/dendritic_depth/resistive_analyze.py summarises a run folder.
 - Figure 2 (fig_teacher_student.pdf, Section 3.1): schematic of the teacher-student task, no data;
   `python scripts/fig_teacher_student.py`.
 - Figure 3 (fig_ladder.pdf; 3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the
@@ -38,21 +32,10 @@ branches, listed in the technical notes).
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
   analysed together with the previous sweep; data/analysis_gates_in_energy.txt.
-- Tree shape and the learning rule (3.5): three sweeps on branches study/tree-shape-rules and
-  study/genergy-shapes (paper Fig. 2G/H shapes, 4x4 crossed teachers and students).
-  - Default start: ~/runs/shape_sweep_01 (9,920 runs plus 1,984 matched-start two-way runs,
-    commit 86c752d); data/analysis_shape_default_start.txt, data/analysis_shape_coupling.txt,
-    data/selected_lr_shape_default_start.json.
-  - Matched start: ~/runs/shape_sweep_02_matched (7,936 runs, commit 73c8ffd);
-    data/analysis_shape_matched_start.txt, data/shape_best_student_matched_start.txt,
-    data/shape_gradient_alignment.txt, data/selected_lr_shape_matched_start.json.
-  - Gates inside the energy, matched start: ~/runs/shape_sweep_03_genergy_matched (3,968 runs,
-    commit 1788930; tasks 13-15 rerun at 611544c, same code for the runs); analysed together
-    with the matched-start runs of the previous sweep; data/analysis_shape_gates_in_energy.txt,
-    data/selected_lr_shape_gates_in_energy.json.
-  - Regenerate with studies/dendritic_depth/shape_analyze.py <run folder> [--reference ...].
-    data/shape_attenuation.txt (effective coupling per level) and data/shape_runtime.txt (time
-    per run) were computed from the code at 73c8ffd and the run records.
+- Tree shape and the learning rule (removed from the report; one sentence in Limitations):
+  sweeps ~/runs/shape_sweep_01, shape_sweep_02_matched, shape_sweep_03_genergy_matched on
+  branches study/tree-shape-rules and study/genergy-shapes; data/analysis_shape_*.txt,
+  data/shape_*.txt, data/selected_lr_shape_*.json; studies/dendritic_depth/shape_analyze.py.
 - CIFAR-10 (4.1, 4.4-4.6): ~/runs/cifar_primary_01 (one-way, two-way, matched start, soma gate
   only, soma gate only with EP, two-way with approximate EP: 20 seeds each; membrane
   channels: 3; branch study/resistive-cifar); data/cifar10_runs.csv (one row per run) and data/cifar10_collect.txt
@@ -73,7 +56,5 @@ branches, listed in the technical notes).
   iss335_integrate_deepst_MR at 2fea4c4).
 - Contextual EMNIST (6): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
   (stages 1 and 2); branch study/resistive-context.
-- Appendix A (earlier sweeps): tab_main_local.tex (local run), tab_main_cluster1.tex
-  (~/runs/resistive_sweep_01).
-- Appendix B (coupling sweep): ~/runs/resistive_coupling_01 (5,952 runs, commit 23f7f6b,
-  torch 2.9.1); table tab_coupling.tex.
+- Appendix A (the matched start): ~/runs/resistive_coupling_01 (5,952 runs, commit 23f7f6b,
+  torch 2.9.1); data/analysis_appendix_coupling.txt.
