@@ -295,7 +295,9 @@ and for a coupling only the voltages at its two ends.
 \paragraph{Closed form.} Every local energy term is quadratic in $V$, so
 \eqref{eq:centred} equals $x_j\,(V_n-E_{\mathrm{rev}})\,\Delta V_n$ for a synapse and
 $(V_k-V_{\mathrm{p}})(\Delta V_k-\Delta V_{\mathrm{p}})$ for a coupling, exactly and for
-every $\beta$. The two forms agree in exact arithmetic, but in single precision (used for
+every $\beta$, for a fixed somatic nudge current $-\beta\delta$. With a nonlinear loss or soma
+gate the nudge varies with the nudged voltage, and the centred estimate has an $O(\beta^2)$
+bias (measured in Section~\ref{sec:cifar-ep-passive}). The two forms agree in exact arithmetic, but in single precision (used for
 training) the finite difference loses digits to cancellation. With gates removed and exact
 somatic errors, the finite difference with $\beta=10^{-3}$ deviates from the
 backpropagation gradient by 1--21\% (cosine $0.98$--$0.9999$), the closed form by
@@ -384,8 +386,10 @@ Three forms keep EP exact:
   \item \textbf{B, regenerative} (inward, NMDA-like): $I_i=-\gamma_i r_i(V_i)$ integrates to
   $U_i=-\tfrac{\gamma_i}{2}\big(V_i+\tfrac{1}{m_i}\ln\cosh(m_i(V_i-b_i))\big)$, with
   $U_i''=-\tfrac{\gamma_i m_i}{2}\,\mathrm{sech}^2(m_i(V_i-b_i))$. It amplifies (gain above
-  $1/a_i$) and is convex exactly when $\gamma_i m_i/2<a_i$, a direct knob between gain and a
-  unique minimum. A conductance-based NMDA current has no elementary antiderivative, but EP
+  $1/a_i$) and keeps the energy convex for every input if $\gamma_i m_i/2<L+E_i+I_i$ holds
+  for the quietest input (the couplings only add curvature), a direct knob between gain and
+  a unique minimum. Since $E_i$ and $I_i$ vary with the input, a condition that holds only on
+  average leaves quiet inputs multistable. A conductance-based NMDA current has no elementary antiderivative, but EP
   only needs $\int_{V^-}^{V^+}\partial_\theta I\,dv$, which a midpoint evaluation gives to
   $O(\beta^2)$.
   \item \textbf{C, nonlinear axial resistor}: replacing $\tfrac12 g_k(V_p-V_k)^2$ by a
@@ -404,7 +408,7 @@ Three forms keep EP exact:
     Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% & 94.7\%; approx.\ EP 38.7\% \\
     Gates inside the energy & yes & only while $\kappa<1$ & multistable after training & $\kappa\approx18$ at start; 84.3\% (5 seeds) \\
     A, rectifying channel & yes & always & 50.01\% (3 seeds) & 39--50\% (24 settings) \\
-    B, regenerative channel & yes & iff $\gamma m/2<a$ & not tried & not tried \\
+    B, regenerative channel & yes & if $\gamma m/2<L{+}E{+}I$ & not tried & not tried \\
     C, nonlinear axial resistor & yes & if $\Phi''>0$ & not tried & not tried \\
     \bottomrule
   \end{tabular}
@@ -803,7 +807,9 @@ voltage never reaches, so there is no such loop and the one-pass steady state is
 
 Only the last term of $E_k''$ can make it negative. The Gauss--Newton part ($a + g r'^2$,
 together with the child--parent coupling) is always positive definite. Since
-$|V_p - r| \le 1$ and $|r''| \le \tfrac{2}{3\sqrt3}\, m^2 \approx 0.385\, m^2$ for the
+$|V_p - r| \le 1$ for voltages in $[0,1]$ (empirically $[0.005, 0.975]$ here,
+Section~\ref{sec:cifar-converge}; with the gates inside the energy an intermediate parent is
+not bounded to $[0,1]$ by the equations) and $|r''| \le \tfrac{2}{3\sqrt3}\, m^2 \approx 0.385\, m^2$ for the
 parametric tanh gate with slope $m$, the energy is convex in every compartment whenever
 \[
   \kappa = \frac{0.385\; g\, m^2}{a} < 1 .
