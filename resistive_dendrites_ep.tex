@@ -1525,8 +1525,7 @@ CIFAR-10 settings of Section~\ref{sec:cifar-passive}: $g_c$ starts at 30 and $m$
 trainable per compartment, with thresholds calibrated on the training stream. It therefore
 repeats the weak-channel test on this task, with knees as soft as on CIFAR-10 ($m\theta=2$--3,
 and 0.3 at the tips of the first layer's inhibitory trees); it is not the rerun with $g_c\gg a$ that
-Section~\ref{sec:plan} reserves for the case where the dendritic gates matter (the
-conductance $a$ on this task has not been measured yet). Measured cost on an A100 (2
+Section~\ref{sec:plan} reserves for the case where the dendritic gates matter. Measured cost on an A100 (2
 epochs, seed 62000): 2.3--3.1\,s per epoch for one-way, 2.6 for two-way, 4.5 for the soma-gate
 model and 12.1 for the membrane model, so about 1, 1, 1.5 and 4\,h per run.
 
@@ -1563,11 +1562,14 @@ seed, with 95\% seed-bootstrap intervals:
   for the soma-gate model, 25 against 14\,s for the membrane model, on an A100).
 \end{itemize}
 
-\paragraph{Next.} Proposal A with a strong, sharp channel: first the conductance $a$ of the
-dendritic compartments is measured on the calibration batches
-(\code{scripts/context\_measure\_conductance.py}), which also gives, for $g_c=3a$ and $10a$,
-the slope at which the calibrated knees have $m\theta\approx10$; then 3 seeds of each,
-paired with stage 1's seeds. Beyond it, the choice between Proposal B and the exact per-tree
+\paragraph{Next: Proposal A with a strong, sharp channel (running).} The dendritic
+compartments' own conductance $a$, measured on stage 1's calibration batches, has a median
+of 23.6 over compartments (1.5--33 across tree levels;
+\code{scripts/context\_measure\_conductance.py}, \code{data/context\_measure\_conductance.json};
+recomputing stage 1's setting gives its calibrated median threshold, 0.23). For $g_c=3a=71$
+and $10a=236$ the calibrated knees reach a median $m\theta$ of 10 at $m=77$ and $m=198$; 9\% of
+compartments, the tips of the first layer's inhibitory trees, whose own conductance is about
+1.5, keep soft knees. Three seeds of each, paired with stage 1's seeds. Beyond it, the choice between Proposal B and the exact per-tree
 solver of Section~\ref{sec:plan}.
 
 \section{Limitations and next steps}
