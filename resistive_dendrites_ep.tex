@@ -22,12 +22,17 @@
 \fbox{\parbox{0.92\linewidth}{\small
 \textbf{In short.} DendriNet's dendrites are one-way: a branch drives its parent, but the
 parent never acts back on the branch. Real passive dendrites are resistors, so current flows
-both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option. It is
-exact (it matches a full circuit solve to $\sim10^{-16}$) and costs no accuracy: on the
-DendriNet paper's primary CIFAR-10 network it reaches the same 51.61\% as the one-way model
-over 20 seeds, and on PCC 94.7\% against 94.6\% over 40. It also makes each
-dendritic tree an energy-based system, so it can be trained by equilibrium propagation (EP)
-instead of backpropagation.
+both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option. For any
+tree it solves the passive circuit exactly, in the same single pass as the one-way model (it
+matches a direct solve to $\sim10^{-16}$). Whether it costs accuracy depends on the task,
+because it changes the computation: each branch drives its parent with a strength
+$g^{\mathrm{eff}}=gh/(g+h)$ that depends on the branch's own conductance $h$, and so on its
+inputs. On the two tasks tested so far accuracy is unchanged: 51.61\% for both models over
+20 seeds on the DendriNet paper's primary CIFAR-10 network, where passive dendrites with
+only the soma's gate come within a point, and 94.7\% against 94.6\% over 40 seeds on
+permuted covariance classification (PCC), the lab's task that needs the dendritic gates.
+Two-way coupling also makes each dendritic tree an energy-based system, so it can be trained
+by equilibrium propagation (EP) instead of backpropagation.
 \smallskip
 
 On the synthetic task, EP within a tree matches backpropagation; between neurons, EP across
@@ -43,7 +48,7 @@ training the network by EP's approximation for the passive tree instead loses mo
 point (0.91 below backpropagation).
 \smallskip
 
-On the lab's permuted covariance classification (PCC) task the dendritic gates are the
+On PCC the dendritic gates are the
 computation: without them the network falls from 94.7\% to 36.7\% (Section~\ref{sec:pcc}).
 There approximate EP learns no more than a passive tree (38.7\%), rectifying membrane channels
 recover little of the gates' effect at any strength tried, and the model with the gates
@@ -72,10 +77,11 @@ dendrites themselves are nonlinear. The work is a chain of questions, each settl
 next.
 
 \begin{enumerate}
-  \item \textbf{Is two-way coupling free?} It is exact (it matches a direct circuit solve to
-  $\sim10^{-16}$) and leaves accuracy unchanged on CIFAR-10 (51.61\% for both,
-  Section~\ref{sec:cifar}) and PCC (94.7\% against 94.6\%, Section~\ref{sec:pcc-coupling}).
-  \emph{Answered.}
+  \item \textbf{Is two-way coupling free?} It is exact for any passive tree (it matches a
+  direct circuit solve to $\sim10^{-16}$). Its effect on accuracy is task-dependent and so
+  far nil: unchanged on CIFAR-10 (51.61\% for both, Section~\ref{sec:cifar}) and PCC (94.7\%
+  against 94.6\%, Section~\ref{sec:pcc-coupling}). \emph{Answered for these two tasks;
+  running for contextual EMNIST (stage 1).}
   \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
   and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
   as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
