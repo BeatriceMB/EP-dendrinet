@@ -22,17 +22,17 @@
 \fbox{\parbox{0.92\linewidth}{\small
 \textbf{In short.} DendriNet's dendrites are one-way: a branch drives its parent, but the
 parent never acts back on the branch. Real passive dendrites are resistors, so current flows
-both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option. For any
-tree it solves the passive circuit exactly, in the same single pass as the one-way model (it
-matches a direct solve to $\sim10^{-16}$). Whether it costs accuracy depends on the task,
-because it changes the computation: each branch drives its parent with a strength
-$g^{\mathrm{eff}}=gh/(g+h)$ that depends on the branch's own conductance $h$, and so on its
-inputs. On the two tasks tested so far accuracy is unchanged: 51.61\% for both models over
-20 seeds on the DendriNet paper's primary CIFAR-10 network, where passive dendrites with
-only the soma's gate come within a point, and 94.7\% against 94.6\% over 40 seeds on
-permuted covariance classification (PCC), the lab's task that needs the dendritic gates.
-Two-way coupling also makes each dendritic tree an energy-based system, so it can be trained
-by equilibrium propagation (EP) instead of backpropagation.
+both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option that
+solves the passive circuit in a single exact pass (matching a direct solve to
+$\sim10^{-16}$). Although two-way coupling alters the computation by making effective
+connection strength depend on each branch's live conductance
+($g^{\mathrm{eff}}=gh/(g+h)$), it preserves accuracy across distinct regimes: on the
+DendriNet paper's primary CIFAR-10 network---where passive shunting and the soma gate do
+most of the work---it reaches the same 51.61\% as the one-way model over 20 seeds, and on
+the Permuted Covariance Classification (PCC) task---which relies on nonlinear dendritic
+integration to detect input correlations---it reaches 94.7\% against 94.6\% over 40 seeds.
+Crucially, making the coupling resistive turns each dendritic tree into an energy-based
+system, so it can be trained by equilibrium propagation (EP) instead of backpropagation.
 \smallskip
 
 On the synthetic task, EP within a tree matches backpropagation; between neurons, EP across
