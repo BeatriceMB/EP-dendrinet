@@ -95,6 +95,26 @@ repository.
   membrane; soma-gate and membrane trained by EP, commit \code{6011171}),
   \code{calibrate.py} (gate and channel calibration on the training stream),
   \code{cluster/train.sbatch}, \code{collect.py}, \code{README.md}.
+  \item \textbf{PCC} (main document, Section~5): library branches
+  \href{\repo/tree/structured-correlation-deepst}{\code{structured-correlation-deepst}} (off
+  \code{develop}: the \code{structured\_correlation} dataset, DeepST \code{rewiring\_mode:
+  network} and \code{regrowth\_weight}; commits \code{7a1e42f}, \code{953103c}),
+  \href{\repo/tree/one-way-matched-strength}{\code{one-way-matched-strength}}
+  (\code{axial\_coupling\_init: matched\_strength}, commit \code{4228d86}),
+  \href{\repo/tree/membrane-channel-lr}{\code{membrane-channel-lr}}
+  (\code{param\_groups.membrane\_channel\_lr}, commit \code{b950364}) and
+  \href{\repo/tree/smooth-poirazi-gate}{\code{smooth-poirazi-gate}}
+  (\code{reactivation.transition\_smoothing}, commits \code{3c74005}, \code{6250b7a}); the last
+  three are off \code{two-way-population-network}. Study branch
+  \href{\repo/tree/study/pcc-two-way}{\code{study/pcc-two-way}} merges all of them; folder
+  \code{studies/pcc/}: \code{configs/} (one-way, two-way, matched, the coupling-strength
+  control, approximate EP, soma gate with and without EP, gates inside the energy, membrane
+  channels and the 24-setting sweep in \code{configs/membrane\_sweep/}, smoothed-gate one-way
+  and gates-inside), \code{cluster/train.sbatch}, \code{collect.py}, \code{channels.py} (where
+  learned channels end), \code{make\_membrane\_sweep.py}, \code{README.md} with every result and
+  command. The reproduction on the paper's code is branch
+  \href{\repo/tree/study/pcc-reproduction}{\code{study/pcc-reproduction}}, built on the lab's
+  \code{iss335\_integrate\_deepst\_MR} (commit \code{2fea4c4}).
   \item \textbf{Run folders} (Kempner cluster, \code{\textasciitilde/runs/}):
   \code{resistive\_ablation\_01} (main synthetic sweep, commit \code{3ba1133}),
   \code{resistive\_bp\_vs\_ep\_01} (EP across the network, \code{5af5ab6}),
@@ -106,7 +126,8 @@ repository.
   13--15 at \code{611544c}),
   \code{resistive\_sweep\_01} (earlier sweep), \code{cifar\_primary\_01} (all CIFAR-10 runs),
   \code{cifar\_timing\_02} (gated-energy pilots), \code{context\_timing\_01} and
-  \code{context\_stage1\_01} (contextual EMNIST).
+  \code{context\_stage1\_01} (contextual EMNIST), \code{pcc\_oneway\_02} (PCC on the paper's
+  code), \code{pcc\_twoway\_01} (every PCC run on \code{develop}).
   \item \textbf{Not yet in a repository}: the free-phase convergence analysis and the exact
   pass of the main document's Section~4.3.
 \end{itemize}
@@ -187,6 +208,28 @@ Two-way trees whose gates sit outside the energy are rejected unless the block a
 passive tree (\code{beta} does not enter it).
 In code, \code{set\_equilibrium\_propagation(model, beta, phase\_dtype="float64")} in
 \code{gated\_energy.py} switches a model's trees to EP (\code{beta=None} switches them back).
+
+\paragraph{PCC options.} All opt-in; omitted, behaviour is unchanged.
+\begin{lstlisting}
+data:
+  dataset: structured_correlation     # the PCC task (n_classes, block_size, rho_*, ...)
+model:
+  core:
+    population_network:
+      layers:
+        - population_defaults:
+            rewiring_mode: network             # DeepST pools contacts over the whole tree
+            regrowth_weight: 1.102             # regrown contacts start at this weight
+            axial_coupling_init: matched_strength   # one-way tree, matched couplings
+            reactivation_type: linear_tanh_transition
+            reactivation_transition_smoothing: 0.02  # default 0: hard switch
+training:
+  main:
+    common:
+      param_groups:
+        membrane_channel_lr: 0.0   # own rate for membrane channels; 0 holds them fixed
+\end{lstlisting}
+\code{--membrane\_channel\_lr} sets the last from the command line.
 
 \paragraph{Tree-shape sweeps.} The study script takes the shape of the student and of the
 teacher as branch factors from the soma to the tips:
@@ -336,6 +379,33 @@ commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
   \code{CHANGELOG.md} and the regenerated options reference.
 \end{itemize}
 
+\subsection{PCC: dataset, DeepST, coupling control, channel learning rate, smoothed gate}
+
+Five branches, each with documentation, a \code{CHANGELOG.md} entry, the regenerated options
+reference and tests; all options are opt-in and default to the earlier behaviour.
+\begin{itemize}
+  \item \textbf{\code{structured\_correlation} dataset} (\code{datasets/structured\_correlation.py},
+  commit \code{7a1e42f}): the paper's generator ported with the same NumPy random order, so a
+  seed gives the paper code's data.
+  \item \textbf{DeepST \code{rewiring\_mode: network} and \code{regrowth\_weight}} (commit
+  \code{953103c}; \code{dendritic/network\_rewiring.py}): prune and regrow pooled over every
+  level of a tree, per pathway, with at least one contact kept per compartment; regrown
+  contacts start at \code{regrowth\_weight} (the paper code's 1.102 before its commit
+  \code{b73ab1e}).
+  \item \textbf{\code{axial\_coupling\_init: matched\_strength}} (commit \code{4228d86};
+  \code{axial\_coupling\_init.py}): for a one-way tree, a copy is made two-way, matched as
+  \code{matched} would, and its couplings copied back; reported in
+  \code{axial\_coupling\_init.json} as \code{one\_way\_control}.
+  \item \textbf{\code{param\_groups.membrane\_channel\_lr}} (commit \code{b950364};
+  \code{models/base.py}): an optimizer group \code{membrane\_channel} holding exactly the
+  \code{RectifyingChannel} parameters; unset, they stay in \code{catch\_all} and the groups are
+  unchanged.
+  \item \textbf{\code{reactivation.transition\_smoothing}} (commits \code{3c74005},
+  \code{6250b7a}; \code{activations/parametric.py}): for \code{linear\_tanh\_transition} gates,
+  $r_w(V)=V+\sigma((V-b)/w)\,(T(V)-V)$ replaces the switch at $b$; 0 keeps the switch, other
+  gate types reject a positive value, and a soma override of another type is not smoothed.
+\end{itemize}
+
 \section{How it was checked}
 \label{sec:checks}
 \begin{itemize}
@@ -382,6 +452,16 @@ commit \code{54b7fb6}. All options are opt-in; defaults are unchanged.
   (\code{resistive\_energy.py}) stops on an absolute gradient tolerance that single precision
   cannot reach on 120-compartment trees, so it always runs its 50 steps; its results are
   unaffected, and \code{ge\_*} uses the library's solver, which stops on the step size.
+  \item \textbf{PCC additions:} the dataset reproduces the paper code's samples for a seed (7
+  tests); network rewiring keeps the per-pathway budget and at least one contact per
+  compartment, and leaves other modes unchanged (16 tests); \code{matched\_strength} gives the
+  one-way tree exactly the couplings \code{matched} gives the two-way copy, from identical
+  parameters (5 tests); the channel group holds exactly the channel parameters, leaves the
+  groups unchanged when unset, and at rate 0 keeps the channels fixed through an Adam step (5
+  tests); the smoothed gate equals the hard gate at 0, stays within $w$ of it, is monotone with a
+  continuous slope, reaches every builder and is rejected for other gate types (12 tests). With
+  these branches the fast suite (8\,185 tests on \code{smooth-poirazi-gate}) passes apart from
+  the same root-permission tests.
   \item The library's fast test suite (8\,234 tests) passes; the only two failures also fail on
   an unmodified \code{develop} in the same environment (file-permission tests run as root).
 \end{itemize}

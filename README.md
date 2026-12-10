@@ -7,8 +7,9 @@ branches, listed in the technical notes).
   1 Overview: the questions, where they stand, the experiment grid (Table 1) and what decides
   the next step. 2 The model: one-way and two-way coupling, EP on the resistive tree, where the
   dendritic nonlinearity can sit. 3 Synthetic teacher-student benchmark. 4 CIFAR-10.
-  5 Contextual EMNIST. 6 Limitations and next steps. 7 Computational cost. Appendices: earlier
-  sweeps, coupling sweep. It includes the `tab_*.tex` tables and `fig_*.pdf` figures in this
+  5 Permuted covariance classification (PCC, the lab's task that needs dendritic gates).
+  6 Contextual EMNIST. 7 Limitations and next steps. 8 Computational cost. Appendices: earlier
+  sweeps, coupling sweep, approximate EP. It includes the `tab_*.tex` tables and `fig_*.pdf` figures in this
   folder.
 - `technical_notes/technical_notes.tex` / `.pdf`: code, usage and provenance: where everything
   is (branches, commits, configurations, run folders), how to turn the options on, what was
@@ -50,7 +51,17 @@ branches, listed in the technical notes).
   (commit 9b7ac14).
 - Gates inside the energy on CIFAR-10 (4.2): ~/runs/cifar_timing_02 (2 runs, 10 epochs,
   commit c88583c); data/cifar10_ep_first_runs.txt (losses, timing, diagnostics).
-- Contextual EMNIST (5): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
+- PCC (5): ~/runs/pcc_twoway_01 on branch study/pcc-two-way (studies/pcc/; README.md there
+  has every result and command). 40 seeds per model: one-way, two-way, matched start, the
+  coupling-strength control (commits 580d6b4, 1729276); soma gate only, with and without EP;
+  approximate EP on the matched gated network (1729276). Membrane-channel sweep, 24 settings x
+  3 seeds (700cb4f; studies/pcc/make_membrane_sweep.py, channels.py). Gates inside the energy,
+  backpropagation pilot, 5 seeds (a0ad70a; interim numbers read from best-validation
+  checkpoints at about epoch 1,500); smoothed-gate runs (88f2b5c). Summaries:
+  `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
+  ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
+  iss335_integrate_deepst_MR at 2fea4c4).
+- Contextual EMNIST (6): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
   (stages 1 and 2); branch study/resistive-context.
 - Appendix A (earlier sweeps): tab_main_local.tex (local run), tab_main_cluster1.tex
   (~/runs/resistive_sweep_01).
