@@ -1329,10 +1329,63 @@ energy is exact, EP matches the backpropagation gradient to $4\times10^{-6}$ at 
 points [$-0.75$, $+3.30$]). On the gated network, approximate EP reaches the soma-gate model's
 level (38.7\%), as expected of a rule that propagates credit through a passive tree.
 
-The dendritic nonlinearity must therefore be part of the energy. Two placements were tested: as
-a current through the compartment's membrane (Proposal A, Section~\ref{sec:pcc-membrane}),
-which keeps the energy convex, and as the paper's gate inside the axial coupling term
-(Section~\ref{sec:pcc-genergy}), which keeps the gate but not convexity.
+\paragraph{What the tested models share, and how they differ.} The dendritic nonlinearity must
+therefore be part of the energy. Every variant tested below writes the tree's energy as
+\begin{equation}
+  \mathcal E(V)=\mathcal E_{\mathrm{syn}}(V)+\sum_k C_k\big(V_k,V_{p(k)}\big)+\sum_n U_n(V_n),
+  \label{eq:pcc-energy}
+\end{equation}
+where $\mathcal E_{\mathrm{syn}}$ holds the leak and synaptic terms (quadratic in $V$), $C_k$
+couples compartment $k$ to its parent $p(k)$ and $U_n$ is a current through compartment $n$'s
+own membrane. The passive tree has $C_k=\tfrac12 g_k(V_{p(k)}-V_k)^2$ and $U_n=0$. In every
+variant the free phase solves $\nabla_V\mathcal E=0$, so $J=\nabla_V^2\mathcal E$ is symmetric,
+and EP's estimate equals the gradient as $\beta\to0$ for every sample whose free phase settles
+at a minimum where $\mathcal E$ is twice differentiable and $J$ invertible. The variants differ
+only in which term carries the nonlinearity:
+\begin{itemize}
+  \item \textbf{In the membrane} (Proposals A and B): $U_n\ne0$ depends on the compartment's own
+  voltage, so it changes only the diagonal of $J$ and the links stay passive.
+  \item \textbf{On the link} (gates inside the energy): $C_k=\tfrac12 g_k\big(V_{p(k)}-r(V_k)\big)^2$,
+  so the gate enters the off-diagonal entries of $J$ as $-g_k r'(V_k)$ and the diagonal as
+  $g_k\big[r'(V_k)^2-\big(V_{p(k)}-r(V_k)\big)r''(V_k)\big]$, whose second part can be negative.
+\end{itemize}
+Where the nonlinearity sits decides three properties
+(Table~\ref{tab:pcc-tests}). \emph{Convexity}: a strictly convex energy has one minimum, which
+every relaxation finds. \emph{Smoothness}: if $\mathcal E$ is twice differentiable, every
+minimum is a point where the gradient vanishes, so both training rules' updates are defined.
+\emph{Amplification}: whether the nonlinearity can pass on a larger change in voltage than the
+passive tree would, as the Poirazi gate does with a slope of up to 4 above its threshold. The
+models tested on PCC trade these against each other; none so far has all three.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}cccc>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.19\linewidth}@{}}
+    \toprule
+    Model & Nonlinear term & EP exact & Convex & Smooth & Ampl. & Why test it & Result (backprop.; EP) \\
+    \midrule
+    Soma gate only & none in the dendrites & yes & yes & yes & no & Control: EP exact, dendrites passive & 36.7\%; EP 37.9\% \\
+    Gates outside the energy (paper) & none: no energy & no & -- & -- & yes & Reference: the computation PCC needs & 94.7\%; approx.\ EP at the passive tree's level \\
+    \addlinespace
+    A, rectifying membrane channel & $U_n$, rectifying & yes & yes & yes & no & Keeps the energy convex & 39--50\% (24 settings); EP not run (\S\ref{sec:pcc-membrane}) \\
+    Gates inside, paper's gate & $C_k$ with $r$ & yes & no & no & yes & Keeps the paper's gate & 84.3\% (5 seeds); EP not a test (\S\ref{sec:pcc-genergy}) \\
+    Gates inside, smoothed gate & $C_k$ with $r_w$ & yes & no & yes & yes & Removes the crease & 80.1\% (1 seed), learns as slowly as the paper's gate \\
+    \addlinespace
+    B, regenerative membrane channel & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy & not built \\
+    C, nonlinear axial resistor & $C_k=\Phi_k(V_{p(k)}-V_k)$ & yes & cond.$^{\ddagger}$ & yes & no$^{*}$ & Nonlinear link, still reciprocal & not built \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Models tested on PCC, what each is for and where it stands; updated as runs finish.
+  Nonlinear term: which term of \eqref{eq:pcc-energy} carries the dendritic nonlinearity. EP
+  exact: wherever the free phase settles at a minimum where the energy is twice differentiable. Convex,
+  Smooth: of the energy, at initialisation. Ampl.: whether the dendritic nonlinearity can
+  amplify (gain above the passive tree's). Every model keeps the soma gate and is two-way.
+  Test accuracy, 40 seeds unless stated. $^{\dagger}$If $\gamma m/2<L+E+I$ for the quietest input.
+  $^{\ddagger}$If $\Phi_k''>0$. $^{*}$Responds to the voltage difference across a link, not to
+  a branch's own threshold.}
+  \label{tab:pcc-tests}
+\end{table}
 
 \subsection{Membrane channels}
 \label{sec:pcc-membrane}
