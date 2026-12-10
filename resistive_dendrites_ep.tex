@@ -1205,7 +1205,7 @@ and what each showed; the subsections below give the details.
     8 & Two-way, soma gate only & exact EP & 37.9 & EP is exact (matches backpropagation to $4\times10^{-6}$), but this model cannot do the task \\
     9 & Membrane channels (Proposal A), soma gate kept & backprop. & 44.9 (1 seed); 39--50 (24 settings, 3 seeds) & Does not learn PCC at any setting tried; training switches most channels off (\S\ref{sec:pcc-membrane}) \\
     10 & Gates inside the energy, two-way & backprop. & 84.3 (5 seeds; 77.4--87.2) & Learns PCC, 10 points below the paper's model. EP equals backpropagation on settled samples, but 12.5--22.7\% of samples sit on the gate's crease and settle nowhere (\S\ref{sec:pcc-genergy}) \\
-    11 & Gates inside the energy, two-way & exact EP & running (5 seeds) & Compares two different errors on the crease samples \\
+    11 & Gates inside the energy, two-way & EP & 24--32 at epoch $\sim$150 (4 seeds) & Not a test of EP: 14--27\% of samples already on the crease, EP's update off by 34--52\%; exact on the rest \\
     12 & Gates inside the energy, smoothed gate & backprop. & running (5 seeds) & No crease: 0.4--1.2\% unsettled, EP equals backpropagation on the rest \\
     \bottomrule
   \end{tabularx}
