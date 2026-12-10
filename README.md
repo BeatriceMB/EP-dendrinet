@@ -70,7 +70,12 @@ branches, listed in the technical notes).
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
   iss335_integrate_deepst_MR at 2fea4c4).
 - Contextual EMNIST (6): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
-  (stages 1 and 2); branch study/resistive-context.
+  (stages 1 and 2, 60 runs; backpropagation runs at commit 754826f, EP runs at 6011171);
+  branch study/resistive-context. data/context_stage1_collect.txt is the output of
+  `python studies/resistive_context/collect.py ~/runs/context_stage1_01` (at 6011171).
+  scripts/context_measure_conductance.py measures the dendrites' own conductance and drive
+  on the calibration batches and the membrane-channel slope for a stronger channel (run from
+  a worktree of that branch with PYTHONPATH=src).
 - Membrane-channel thresholds and knee sharpness m*theta (4.4, 5.4, 6, 7): calibrated
   thresholds read from the membrane runs of cifar_primary_01, pcc_twoway_01 and
   context_stage1_01, with a one-compartment check of the calibration;

@@ -1,0 +1,87 @@
+condition              seed epochs  best  valid%   test%  s/epoch  gpu
+one_way               62000   1200  1169   76.13   76.04     2.13  NVIDIA A100-SXM4-40GB
+one_way               62001   1200  1153   76.13   75.73     2.12  NVIDIA A100-SXM4-40GB
+one_way               62002   1200  1161   75.06   74.94     2.13  NVIDIA A100-SXM4-40GB
+one_way               62003   1200  1149   75.02   75.37     2.12  NVIDIA A100-SXM4-40GB
+one_way               62004   1200  1131   75.96   75.01     5.43  NVIDIA A100-SXM4-40GB
+one_way               62005   1200  1036   75.36   74.40     2.11  NVIDIA A100-SXM4-40GB
+one_way               62006   1200  1105   76.64   75.53     2.11  NVIDIA A100-SXM4-40GB
+one_way               62007   1200  1017   75.91   75.99     2.08  NVIDIA A100-SXM4-40GB
+one_way               62008   1200  1015   74.89   74.21     2.11  NVIDIA A100-SXM4-40GB
+one_way               62009   1200  1156   76.85   75.81     2.13  NVIDIA A100-SXM4-40GB
+two_way               62000   1200  1116   75.06   75.65     2.38  NVIDIA A100-SXM4-40GB
+two_way               62001   1200  1177   76.09   75.70     2.41  NVIDIA A100-SXM4-40GB
+two_way               62002   1200  1160   77.06   76.84     6.66  NVIDIA A100-SXM4-40GB
+two_way               62003   1200   997   75.06   75.07     2.40  NVIDIA A100-SXM4-40GB
+two_way               62004   1200  1114   76.72   76.74     2.36  NVIDIA A100-SXM4-40GB
+two_way               62005   1200   981   76.47   75.44     6.64  NVIDIA A100-SXM4-40GB
+two_way               62006   1200  1169   76.64   76.35     6.65  NVIDIA A100-SXM4-40GB
+two_way               62007   1200  1056   75.91   75.61     2.39  NVIDIA A100-SXM4-40GB
+two_way               62008   1200  1130   77.15   75.94     2.57  NVIDIA A100-SXM4-40GB
+two_way               62009   1200  1174   75.87   75.61     2.41  NVIDIA A100-SXM4-40GB
+two_way_membrane      62000   1200  1109   73.83   72.98    13.95  NVIDIA A100-SXM4-40GB
+two_way_membrane      62001   1200  1187   74.04   73.54    13.63  NVIDIA A100-SXM4-40GB
+two_way_membrane      62002   1200  1156   74.17   74.10    21.32  NVIDIA A100-SXM4-40GB
+two_way_membrane      62003   1200  1082   74.34   73.65    13.73  NVIDIA A100-SXM4-40GB
+two_way_membrane      62004   1200  1108   73.11   73.51    21.87  NVIDIA A100-SXM4-40GB
+two_way_membrane      62005   1200  1068   74.38   73.91    20.84  NVIDIA A100-SXM4-40GB
+two_way_membrane      62006   1200  1187   73.28   72.62    13.53  NVIDIA A100-SXM4-40GB
+two_way_membrane      62007   1200  1154   74.77   74.38    13.67  NVIDIA A100-SXM4-40GB
+two_way_membrane      62008   1200  1039   75.02   73.87    13.83  NVIDIA A100-SXM4-40GB
+two_way_membrane      62009   1200  1181   73.66   73.47    13.56  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62000   1200  1184   74.72   73.35    25.67  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62001   1200  1168   73.79   73.57    25.68  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62002   1200  1156   73.87   73.84    25.12  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62003   1200  1197   74.00   72.87    24.79  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62004   1200  1191   73.79   73.13    24.48  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62005   1200  1161   74.17   73.83    25.53  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62006   1200  1137   74.72   73.57    25.36  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62007   1200  1195   74.13   73.88    25.02  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62008   1200  1000   74.34   73.64    25.12  NVIDIA A100-SXM4-40GB
+two_way_membrane_ep   62009   1200  1165   73.66   73.71    25.47  NVIDIA A100-SXM4-40GB
+two_way_somagate      62000   1200  1115   75.49   74.24     5.02  NVIDIA A100-SXM4-40GB
+two_way_somagate      62001   1200  1137   74.68   74.00     4.87  NVIDIA A100-SXM4-40GB
+two_way_somagate      62002   1200  1189   73.36   73.66     4.91  NVIDIA A100-SXM4-40GB
+two_way_somagate      62003   1200  1083   73.23   72.74     4.73  NVIDIA A100-SXM4-40GB
+two_way_somagate      62004   1200  1160   74.43   73.99     4.87  NVIDIA A100-SXM4-40GB
+two_way_somagate      62005   1200  1158   74.81   73.85     4.77  NVIDIA A100-SXM4-40GB
+two_way_somagate      62006   1200  1102   74.38   73.99     4.84  NVIDIA A100-SXM4-40GB
+two_way_somagate      62007   1200  1150   74.21   73.88     5.26  NVIDIA A100-SXM4-40GB
+two_way_somagate      62008   1200  1140   73.74   72.99     4.93  NVIDIA A100-SXM4-40GB
+two_way_somagate      62009   1200   949   73.53   72.48     4.89  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62000   1200  1137   73.28   73.79    11.39  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62001   1200  1121   74.77   73.59    10.48  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62002   1200  1166   74.09   74.10    10.76  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62003   1200  1146   74.51   73.36    11.02  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62004   1200  1153   73.45   72.69    19.09  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62005   1200  1098   72.94   73.28    10.93  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62006   1200  1099   74.47   73.55    10.68  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62007   1200  1190   75.23   73.19    10.83  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62008   1200  1187   74.04   73.62    11.00  NVIDIA A100-SXM4-40GB
+two_way_somagate_ep   62009   1200  1176   75.02   73.46    10.62  NVIDIA A100-SXM4-40GB
+
+one_way: test accuracy 75.30% [74.90, 75.67], 10 seeds
+
+two_way: test accuracy 75.90% [75.57, 76.24], 10 seeds
+
+two_way_membrane: test accuracy 73.60% [73.29, 73.89], 10 seeds
+
+two_way_membrane_ep: test accuracy 73.54% [73.33, 73.71], 10 seeds
+
+two_way_somagate: test accuracy 73.58% [73.21, 73.91], 10 seeds
+
+two_way_somagate_ep: test accuracy 73.46% [73.24, 73.67], 10 seeds
+
+two_way minus one_way: test accuracy +0.59 pp [+0.04, +1.16], two_way better in 5/10 seeds; best epoch -2 [-47, +40] (95% paired seed bootstrap)
+
+two_way_somagate minus two_way: test accuracy -2.31 pp [-2.70, -1.92], two_way_somagate better in 0/10 seeds; best epoch +11 [-56, +70] (95% paired seed bootstrap)
+
+two_way_somagate minus one_way: test accuracy -1.72 pp [-2.23, -1.27], two_way_somagate better in 0/10 seeds; best epoch +9 [-56, +67] (95% paired seed bootstrap)
+
+two_way_membrane minus two_way_somagate: test accuracy +0.02 pp [-0.52, +0.51], two_way_membrane better in 6/10 seeds; best epoch +9 [-43, +71] (95% paired seed bootstrap)
+
+two_way_membrane minus two_way: test accuracy -2.29 pp [-2.78, -1.83], two_way_membrane better in 0/10 seeds; best epoch +20 [-15, +54] (95% paired seed bootstrap)
+
+two_way_somagate_ep minus two_way_somagate: test accuracy -0.12 pp [-0.54, +0.30], two_way_somagate_ep better in 4/10 seeds; best epoch +29 [-10, +81] (95% paired seed bootstrap)
+
+two_way_membrane_ep minus two_way_membrane: test accuracy -0.07 pp [-0.34, +0.24], two_way_membrane_ep better in 4/10 seeds; best epoch +28 [-7, +64] (95% paired seed bootstrap)

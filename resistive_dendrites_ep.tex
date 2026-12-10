@@ -59,10 +59,12 @@ backpropagated MLP readout; Section~\ref{sec:cifar-ep-passive}), while the dendr
 1.03 percentage points (Section~\ref{sec:cifar-passive}). On PCC, where the dendritic gates
 are essential (accuracy falls from 94.7\% to 36.7\% without them), the energy-compatible
 alternatives fall short even under backpropagation: gates inside the energy reach 84.3\%
-(5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). Whether exact EP
-can train active dendritic nonlinearities on a strongly dendrite-dependent task---via
-stronger membrane channels or the exact per-tree solver---is now being tested further on the
-paper's contextual EMNIST benchmark (Section~\ref{sec:context}).
+(5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). On the paper's
+contextual EMNIST benchmark (Section~\ref{sec:context}), the dendritic gates are likewise
+essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact EP matches
+backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
+73.54\% vs.\ 73.60\%). Whether exact EP can train active dendritic nonlinearities there---via
+stronger membrane channels or the exact per-tree solver---is the next test.
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
@@ -84,13 +86,16 @@ next.
 \begin{enumerate}
   \item \textbf{Is two-way coupling free?} It is exact for any passive tree (it matches a
   direct circuit solve to $\sim10^{-16}$). Its effect on accuracy is task-dependent and so
-  far nil: unchanged on CIFAR-10 (51.61\% for both, Section~\ref{sec:cifar}) and PCC (94.7\%
-  against 94.6\%, Section~\ref{sec:pcc-coupling}). \emph{Answered for these two tasks;
-  running for contextual EMNIST (stage 1).}
+  far nil or small: unchanged on CIFAR-10 (51.61\% for both, Section~\ref{sec:cifar}) and PCC
+  (94.7\% against 94.6\%, Section~\ref{sec:pcc-coupling}), and $+0.59$ points [$+0.04$,
+  $+1.16$] on contextual EMNIST (75.90\% against 75.30\%, 10 seeds,
+  Section~\ref{sec:context}). \emph{Answered for these three tasks.}
   \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
   and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
   as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
-  Section~\ref{sec:cifar-ep-passive}). With the paper's gates kept outside the energy, EP's
+  Section~\ref{sec:cifar-ep-passive}), and on contextual EMNIST, a task where dendrites
+  matter, it does so on both convex models (soma gate $-0.12$ points [$-0.54$, $+0.30$],
+  membrane channels $-0.07$ [$-0.34$, $+0.24$], 10 seeds; Section~\ref{sec:context}). With the paper's gates kept outside the energy, EP's
   approximation for the passive tree trains 0.91 points below backpropagation and keeps only
   about a third of a point of what the gates add (Section~\ref{sec:cifar-ep-approx}): on this
   task, exactness matters. On PCC, where the task depends on the gates, the approximation
@@ -98,16 +103,19 @@ next.
   \emph{Answered for passive dendrites; inexact EP falls short.}
   \item \textbf{Does the task need active dendrites?} On CIFAR-10 barely: the dendritic gates
   add 1.03 points over the soma gate alone (Section~\ref{sec:cifar-passive}). On PCC they are
-  the computation: about 58 points (Section~\ref{sec:pcc-gates}). Contextual EMNIST, where
-  dendrites matter in the DendriNet paper, is the third test. \emph{Answered for PCC; running
-  for contextual EMNIST (stage 1).}
+  the computation: about 58 points (Section~\ref{sec:pcc-gates}). On contextual EMNIST, where
+  dendrites matter in the DendriNet paper, they add 2.31 points [1.92, 2.70] over the soma
+  gate alone, in all 10 seeds (Section~\ref{sec:context}). \emph{Answered: yes, on PCC and
+  contextual EMNIST.}
   \item \textbf{If so, where can the nonlinearity sit so that EP stays exact?} The candidates
   (Section~\ref{sec:gates}) are gates inside the energy (exact, but multistable once trained;
   needs the per-tree solver of Section~\ref{sec:cifar-converge}), rectifying membrane channels
   (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
   how much of the gated network's accuracy it recovers. On PCC, Proposal A recovers little at
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
-  learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}). \emph{EP on it
+  learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}). On contextual
+  EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
+  gate ($+0.02$ points); a strong, sharp channel is next. \emph{EP on the gates-inside model
   running on PCC.}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
 \end{enumerate}
@@ -143,20 +151,20 @@ on a real task.
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
     Dendritic model & Backprop & EP & Backprop & EP & Backprop & EP \\
     \midrule
-    One-way, gates (paper) & 51.61 & -- & 94.6 & -- & running & -- \\
-    Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & 38.7$^{*}$ (approx.) & running & approx.; optional \\
-    Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & running & running \\
-    Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & running & running \\
-    Proposal B (regenerative) & not built & & not built & & if needed & \\
-    Gates inside the energy & pilot & pilot & 84.3 (5) & running (5) & if needed & \\
+    One-way, gates (paper) & 51.61 & -- & 94.6 & -- & 75.30 & -- \\
+    Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & 38.7$^{*}$ (approx.) & 75.90 & not run \\
+    Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & 73.58 & 73.46 \\
+    Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & 73.60$^{\ddagger}$ & 73.54$^{\ddagger}$ \\
+    Proposal B (regenerative) & not built & & not built & & next & \\
+    Gates inside the energy & pilot & pilot & 84.3 (5) & running (5) & next & \\
     \bottomrule
   \end{tabular}}
   \caption{The experiment grid and its current state:
   test accuracy in \%, with the number of seeds in parentheses where it is smaller. --: the
   model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
-  energy); running: stage 1 (backpropagation) or stage 2 (EP); if needed: only if stage 1 shows
-  that the dendritic gates matter; pilot: 10 epochs on one seed. $^{*}$From the matched start
-  (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings.  Every model keeps the soma's gate; all but the
+  energy); running: still training; next: candidates now that stage 1 has shown that the
+  dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$From the matched start
+  (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$ (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
   first are two-way.}
   \label{tab:grid}
 \end{table}
@@ -165,20 +173,22 @@ on a real task.
 the soma gate alone falls far short, Proposal A at channel strengths up to about $7a$ does not
 recover the gates' effect, and the gates-inside model is the candidate whose backpropagation
 pilot is running; EP on it follows if it approaches the gated network
-(Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compares the soma gate
-alone with the gated two-way network. Both outcomes are informative.
+(Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compared the soma gate
+alone with the gated two-way network, and either outcome would have been informative. The
+second occurred: the soma gate falls 2.31 points short, in all 10 seeds
+(Section~\ref{sec:context}), so the second branch below now applies there too.
 \begin{itemize}
   \item \textbf{If the soma gate comes close}, that is a mechanistic result in its own right.
   On this task the DendriNet paper's shunting tree beats an additive tree by 3.3 points and a
   parameter-matched MLP by 6.5 (Section~\ref{sec:context}); a soma-gate model that matches
   the gated one would show that compartmentalised passive shunting, not the active dendritic
-  gates, carries that advantage. Its energy is convex, so stage 2 (running) then tests whether
+  gates, carries that advantage. Its energy is convex, so stage 2 then tests whether
   exact EP, through physically reciprocal links, trains it as well as backpropagation.
   \item \textbf{If it falls well short}, active dendritic nonlinearity matters, as on PCC.
   Proposal A is then rerun with a channel much stronger than the leak ($g_c\gg a$; the
   CIFAR-10 pilot, and the membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and
   a knee sharpened to match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}); this is a
-  configuration change. Beyond it, two routes need engineering, and which comes first is a
+  configuration change, after measuring $a$ on the task. Beyond it, two routes need engineering, and which comes first is a
   choice to discuss:
   \begin{itemize}
     \item \emph{Gates inside the energy, with the exact per-tree solver}
@@ -1525,8 +1535,32 @@ Table~\ref{tab:grid}: it waits for the per-tree solver of Section~\ref{sec:cifar
 library, since the current solver leaves about 12\% of CIFAR-10 samples unconverged once training
 steepens the gates.
 
-\paragraph{Status.} Running. Section~\ref{sec:plan} gives what each outcome means for the next
-step.
+\paragraph{Results.} All 60 runs of stages 1 and 2 completed 1\,200 epochs
+(Table~\ref{tab:grid}; per-run values in \code{data/context\_stage1\_collect.txt}). Paired by
+seed, with 95\% seed-bootstrap intervals:
+\begin{itemize}
+  \item \textbf{Two-way against one-way.} 75.90\% against 75.30\%, $+0.59$ points [$+0.04$,
+  $+1.16$]. Two-way is ahead in 5 of 10 seeds: those gain 0.8--1.9 points, the other five lose
+  at most 0.4.
+  \item \textbf{The dendritic gates matter.} The soma gate alone reaches 73.58\%, $-2.31$
+  points [$-2.70$, $-1.92$] from the gated two-way model and lower in all 10 seeds (on
+  CIFAR-10 the gates were worth 1.03 points). The second outcome of Section~\ref{sec:plan}
+  holds.
+  \item \textbf{The weak membrane channel adds nothing.} At the stage-1 setting it reaches
+  73.60\%, $+0.02$ points [$-0.52$, $+0.51$] over the soma gate, as expected of a channel
+  with $g_c$ comparable to $a$ and soft knees.
+  \item \textbf{Exact EP matches backpropagation.} On the soma-gate model EP reaches 73.46\%,
+  $-0.12$ points [$-0.54$, $+0.30$]; on the membrane model 73.54\%, $-0.07$ [$-0.34$, $+0.24$];
+  each ahead in 4 of 10 seeds. An EP epoch takes about twice as long (about 11 against 5\,s
+  for the soma-gate model, 25 against 14\,s for the membrane model, on an A100).
+\end{itemize}
+
+\paragraph{Next.} Proposal A with a strong, sharp channel: first the conductance $a$ of the
+dendritic compartments is measured on the calibration batches
+(\code{scripts/context\_measure\_conductance.py}), which also gives, for $g_c=3a$ and $10a$,
+the slope at which the calibrated knees have $m\theta\approx10$; then 3 seeds of each,
+paired with stage 1's seeds. Beyond it, the choice between Proposal B and the exact per-tree
+solver of Section~\ref{sec:plan}.
 
 \section{Limitations and next steps}
 \label{sec:limits}
