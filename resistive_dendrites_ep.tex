@@ -407,7 +407,10 @@ have different status. In the passive tree it is physical: an axial resistor car
 current $g_k\,(V_p - V_k)$, equal and opposite at its two ends, so the conductance matrix is
 symmetric and the steady state minimises an energy by Kirchhoff's laws alone. A gated
 transmission is active. Biophysically it is closer to a dependent source, which is not
-reciprocal, and no channel supplies the exact back-pull
+reciprocal. The one-pass model shows this directly: the child sends
+$g_k^{\mathrm{eff}}(\tilde V_k-V_p)$ into its link but the parent receives
+$g_k^{\mathrm{eff}}(u_k-V_p)$, so the link conserves current only when $r_k$ is the identity.
+No channel supplies the exact back-pull
 $-g_k\, r_k'(V_k)\,\bigl(V_p - r_k(V_k)\bigr)$ that the gated energy prescribes. Putting the
 gate inside the energy is therefore a modeling choice, of the same kind as the symmetric
 synapses that EP across the whole network assumes between neurons
