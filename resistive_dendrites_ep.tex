@@ -38,9 +38,26 @@ on CIFAR-10 training steepens the gates until the energy has several minima; mos
 that fail to settle are held back by the solver, and solving each tree exactly in one pass
 leaves 4 of 32\,768 trees unconverged. With passive dendrites and only the soma's gate, EP is
 exact and cheap, and on CIFAR-10 it trains as well as backpropagation over 20 seeds (50.36\%
-against 50.58\%); the dendritic gates add 1.03 points there. Whether active dendrites matter,
-and whether EP can train them exactly, is now being tested on the paper's contextual EMNIST
-task.
+against 50.58\%); the dendritic gates add 1.03 points there. Keeping the paper's gates and
+training the network by EP's approximation for the passive tree instead loses most of that
+point (0.91 below backpropagation).
+\smallskip
+
+On the lab's permuted covariance classification (PCC) task the dendritic gates are the
+computation: without them the network falls from 94.7\% to 36.7\% (Section~\ref{sec:pcc}).
+There approximate EP learns no more than a passive tree (38.7\%), rectifying membrane channels
+recover little of the gates' effect at any strength tried, and the model with the gates
+inside the energy, on which EP is exact, learns the task by backpropagation (77--81\% halfway
+through training, still rising). EP on it is next. On PCC the matched start's gain over one-way
+comes from coupling strength: a one-way tree given the same couplings gains as much.
+Contextual EMNIST is running.
+\smallskip
+
+A second line of work asks whether the learning rule changes which dendritic morphology learns
+a task best (the paper's four 120-compartment tree shapes, synthetic task). It does, through
+the gates: with the gates outside the energy, EP across the whole network favours the flat
+tree where backpropagation favours a branched one; with the gates inside the energy, EP is
+exact and favours the same branched tree as backpropagation (Section~\ref{sec:shapes}).
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
@@ -67,16 +84,25 @@ next.
   \item \textbf{Can EP train dendritic trees exactly on a real task?} With passive dendrites
   and the soma's gate, the energy is quadratic and EP is exact; on CIFAR-10 it trains as well
   as backpropagation over 20 seeds ($-0.22$ points [$-0.50$, $+0.07]$,
-  Section~\ref{sec:cifar-passive}). \emph{Answered for passive dendrites.}
+  Section~\ref{sec:cifar-passive}). With the paper's gates kept outside the energy, EP's
+  approximation for the passive tree trains 0.91 points below backpropagation and keeps only
+  about a third of a point of what the gates add (Section~\ref{sec:cifar-ep-approx}): on this
+  task, exactness matters. On PCC, where the task depends on the gates, the approximation
+  learns no more than a passive tree (38.7\% against 96.4\%, Section~\ref{sec:pcc-gates}).
+  \emph{Answered for passive dendrites; inexact EP falls short.}
   \item \textbf{Does the task need active dendrites?} On CIFAR-10 barely: the dendritic gates
-  add 1.03 points over the soma gate alone (Section~\ref{sec:cifar-passive}). Contextual
-  EMNIST, where dendrites matter in the DendriNet paper, is the real test.
-  \emph{Running (stage 1).}
+  add 1.03 points over the soma gate alone (Section~\ref{sec:cifar-passive}). On PCC they are
+  the computation: about 58 points (Section~\ref{sec:pcc-gates}). Contextual EMNIST, where
+  dendrites matter in the DendriNet paper, is the third test. \emph{Answered for PCC; running
+  for contextual EMNIST (stage 1).}
   \item \textbf{If so, where can the nonlinearity sit so that EP stays exact?} The candidates
   (Section~\ref{sec:gates}) are gates inside the energy (exact, but multistable once trained;
   needs the per-tree solver of Section~\ref{sec:cifar-multistable}), rectifying membrane channels
   (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
-  how much of the gated network's accuracy it recovers.
+  how much of the gated network's accuracy it recovers. On PCC, Proposal A recovers little at
+  any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
+  learn the task (backpropagation pilot at 77--81\% halfway through,
+  Section~\ref{sec:pcc-genergy}). \emph{Running on PCC.}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
 \end{enumerate}
 
@@ -86,7 +112,21 @@ energy (DendriNet's own gates, which nothing pulls back through) is approximate 
 energy makes it exact and closes the gap (Section~\ref{sec:genergy}). On CIFAR-10 the same
 gated-energy model became multistable after 10 epochs (Section~\ref{sec:cifar-multistable}), which led
 to the membrane channels (a 3-seed backpropagation pilot, no gain) and to the soma-gate control
-that answered questions 2 and 3 for CIFAR-10 (Section~\ref{sec:cifar-passive}).
+that answered questions 2 and 3 for CIFAR-10 (Section~\ref{sec:cifar-passive}). Training the
+gated network by approximate EP, finally, measured what giving up exactness costs on a real
+task (Section~\ref{sec:cifar-ep-approx}). PCC (Section~\ref{sec:pcc}) then gave a task on which
+the dendritic gates matter, and repeated the CIFAR-10 grid on it: the soma-gate control, exact
+EP on it, approximate EP on the gated network, a sweep of membrane channels and a pilot of the
+gates inside the energy.
+
+\paragraph{Tree shape and the learning rule.} A second question, towards neuron classes: does
+the learning rule change which tree shape learns a task best? On the synthetic task it does,
+and the reason is again where the gates sit (Section~\ref{sec:shapes}). Two-way branched trees
+first need the matched start: from the default start they are under-coupled, and the flat tree
+wins under every rule. From the matched start, backpropagation favours a branched tree for
+branched teachers, while EP across the whole network, with the gates outside the energy,
+favours the flat one. With the gates inside the energy EP is exact and favours the branched
+tree, as backpropagation does.
 
 \paragraph{The grid.} Each task gets the same grid (Table~\ref{tab:grid}): one row per
 dendritic model, a column for backpropagation and one for EP, 10--20 paired seeds per cell,
@@ -98,30 +138,38 @@ on a real task.
 \begin{table}[t]
   \centering
   \small
-  \begin{tabular}{@{}lcccc@{}}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    & \multicolumn{2}{c}{CIFAR-10 (20 seeds)} & \multicolumn{2}{c}{Contextual EMNIST (10)} \\
-    \cmidrule(lr){2-3}\cmidrule(l){4-5}
-    Dendritic model & Backprop & EP & Backprop & EP \\
+    & \multicolumn{2}{c}{CIFAR-10 (20 seeds)} & \multicolumn{2}{c}{PCC (40 seeds)}
+    & \multicolumn{2}{c}{Contextual EMNIST (10)} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+    Dendritic model & Backprop & EP & Backprop & EP & Backprop & EP \\
     \midrule
-    One-way, gates (paper) & 51.61 & -- & running & -- \\
-    Two-way, gates outside & 51.61 & approx.; not run & running & approx.; optional \\
-    Two-way, soma gate only & 50.58 & 50.36 & running & running \\
-    Proposal A (membrane) & 50.01 (3) & not run & running & running \\
-    Proposal B (regenerative) & not built & & if needed & \\
-    Gates inside the energy & pilot & pilot & if needed & \\
+    One-way, gates (paper) & 51.61 & -- & 94.6 & -- & running & -- \\
+    Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & 38.7$^{*}$ (approx.) & running & approx.; optional \\
+    Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & running & running \\
+    Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & running & running \\
+    Proposal B (regenerative) & not built & & not built & & if needed & \\
+    Gates inside the energy & pilot & pilot & running (5)$^{\ddagger}$ & next & if needed & \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
   \caption{The experiment grid and its current state:
   test accuracy in \%, with the number of seeds in parentheses where it is smaller. --: the
   model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
   energy); running: stage 1 (backpropagation) or stage 2 (EP); if needed: only if stage 1 shows
-  that the dendritic gates matter; pilot: 10 epochs on one seed. Every model keeps the soma's
-  gate; all but the first are two-way.}
+  that the dendritic gates matter; pilot: 10 epochs on one seed. $^{*}$From the matched start
+  (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$77--81
+  at about half of training (4 seeds read). Every model keeps the soma's gate; all but the
+  first are two-way.}
   \label{tab:grid}
 \end{table}
 
-\paragraph{What decides the next step.} Stage 1 on contextual EMNIST compares the soma gate
+\paragraph{What decides the next step.} On PCC the second outcome below has already occurred:
+the soma gate alone falls far short, Proposal A at channel strengths up to about $7a$ does not
+recover the gates' effect, and the gates-inside model is the candidate whose backpropagation
+pilot is running; EP on it follows if it approaches the gated network
+(Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compares the soma gate
 alone with the gated two-way network.
 \begin{itemize}
   \item \textbf{If the soma gate comes close}, the CIFAR-10 conclusion holds on a task that
@@ -292,15 +340,17 @@ use voltage-gated channels for supralinear summation and coincidence detection o
 synapses; active thresholds make branches semi-independent subunits; and plateau potentials
 and dendritic spikes gate distal input, which graded passive spread cannot do. Testing EP
 only in the passive limit, where reciprocity is guaranteed by Ohm's law, would also be a
-weak test of whether energy-based credit assignment survives realistic dendrites. Because
-clean CIFAR-10 shows only a small effect, the contextual EMNIST study asks whether the
-dendritic gates matter on a task where dendrites matter in the DendriNet paper.
+weak test of whether energy-based credit assignment survives realistic dendrites. Clean
+CIFAR-10 shows only a small effect; on PCC, a task built to need second-order computation, the
+dendritic gates are worth about 58 points (Section~\ref{sec:pcc}), and the contextual EMNIST
+study asks the same on a task where dendrites matter in the DendriNet paper.
 
 \paragraph{Gates on the axial link.} With the gates \emph{outside} the energy (the current
 two-way model) the parent is driven by $r_k(V_k)$ and nothing acts back through the gate.
 The steady state is unique and found in one pass, and the passive axial current obeys
 Ohm's law, but the network has no energy, so EP is approximate: 9\% higher error than
-backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}). With
+backpropagation across the network on the synthetic task (Section~\ref{sec:ep-network}), and
+0.91 points below it inside the trees on CIFAR-10 (Section~\ref{sec:cifar-ep-approx}). With
 the gates \emph{inside} the coupling energy \eqref{eq:genergy}, EP is exact
 (Section~\ref{sec:genergy}), at two costs. Stationarity adds the current
 $-g_k\,r_k'(V_k)\,\big(V_{\mathrm{parent}(k)}-r_k(V_k)\big)$ on the child, a pull back
@@ -339,22 +389,23 @@ Three forms keep EP exact:
 \begin{center}
   \small
   \refstepcounter{table}\label{tab:gates}
-  \begin{tabular}{@{}p{0.25\linewidth}ccp{0.36\linewidth}@{}}
+  \begin{tabular}{@{}p{0.2\linewidth}ccp{0.21\linewidth}p{0.22\linewidth}@{}}
     \toprule
-    Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) \\
+    Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) & Status (PCC) \\
     \midrule
-    None (soma gate only) & yes & yes & 50.58\% (20 seeds); EP 50.36\% (20 seeds) \\
-    Gates outside the energy & no & yes, one pass & 51.61\% (20 seeds) \\
-    Gates inside the energy & yes & only while $\kappa<1$ & multistable after training \\
-    A, rectifying channel & yes & always & 50.01\% (3 seeds) \\
-    B, regenerative channel & yes & iff $\gamma m/2<a$ & not tried \\
-    C, nonlinear axial resistor & yes & if $\Phi''>0$ & not tried \\
+    None (soma gate only) & yes & yes & 50.58\%; EP 50.36\% & 36.7\%; EP 37.9\% \\
+    Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% & 94.7\%; approx.\ EP 38.7\% \\
+    Gates inside the energy & yes & only while $\kappa<1$ & multistable after training & $\kappa\approx18$ at start; 77--81\% halfway (pilot) \\
+    A, rectifying channel & yes & always & 50.01\% (3 seeds) & 39--50\% (24 settings) \\
+    B, regenerative channel & yes & iff $\gamma m/2<a$ & not tried & not tried \\
+    C, nonlinear axial resistor & yes & if $\Phi''>0$ & not tried & not tried \\
     \bottomrule
   \end{tabular}
 
   \vspace{4pt}
   \parbox{0.95\linewidth}{\small Table~\thetable: Where the dendritic nonlinearity can sit.
-  Every row keeps the soma gate; all two-way.}
+  Every row keeps the soma gate; all two-way. CIFAR-10: 20 seeds unless stated; PCC: 40 seeds
+  unless stated (Section~\ref{sec:pcc}).}
 \end{center}
 
 
@@ -396,7 +447,7 @@ The ladder is Resistive + BP $\to$ EP with exact somatic errors (adds only the g
 Resistive + EP (adds the scalar broadcast) $\to$ EP with finite nudge (adds rounding).
 
 \paragraph{Task.} A student network learns to reproduce a teacher network of the same
-architecture (inputs uniform on $[0,1]^{32}$; 10\,000 training and 2\,000 validation
+architecture (Figure~\ref{fig:task}) (inputs uniform on $[0,1]^{32}$; 10\,000 training and 2\,000 validation
 samples). The teacher's couplings are perturbed ($\log g \mathrel{+}= 0.5\,\mathcal N(0,1)$)
 so that it differs from initialisation. The teacher is standard in half of the runs and
 resistive in the other half, so that each model is tested both on a teacher of its own kind
@@ -406,6 +457,21 @@ inhibitory sparse synapses per branch. Synaptic weights and axial couplings are 
 gates are fixed, and are either on (DendriNet's default) or removed (teacher and student
 alike). Neurons connect through a fixed sigmoid, standardised by each student's own initial
 activity on the training inputs (no labels).
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_teacher_student.pdf}
+  \caption{The teacher--student task. The same random inputs drive a fixed teacher and a
+  student of the same architecture; the student is trained, by backpropagation or EP, to
+  reproduce the teacher's output, and its validation NMSE is the score used throughout
+  Section~\ref{sec:synthetic}. Each network has 0--3 hidden populations of 8 neurons (one
+  population, three of its neurons, drawn) and one output neuron, and every neuron is a binary
+  tree of depth 2 or 4. The student starts as a copy of the teacher with another seed's weights,
+  so the two share synapse placement and somatic transfer. Standard and resistive students are
+  each trained on a standard and a resistive teacher, so every model meets a teacher of its own
+  kind and of the other kind. Script: \code{scripts/fig\_teacher\_student.py}.}
+  \label{fig:task}
+\end{figure}
 
 \paragraph{Protocol.} Batches of 128, 20 epochs, with Adam or normalised SGD
 ($\theta\leftarrow\theta-\eta\,g/\lVert g\rVert$). The learning rate follows a cosine decay
@@ -435,16 +501,8 @@ No run diverged.
 
 \begin{figure}[!tbp]
   \centering
-  \includegraphics[width=\linewidth]{fig_teacher_student.pdf}\\[6pt]
   \includegraphics[width=\linewidth]{fig_ratios.pdf}
-  \caption{(a)~The teacher--student task (Section~\ref{sec:design}). The same random inputs
-  drive a fixed teacher and a student of the same architecture; the student is trained, by
-  backpropagation or EP, to reproduce the teacher's output, and its validation NMSE is the
-  score used throughout Section~\ref{sec:synthetic}. Each network has 0--3 hidden populations
-  of 8 neurons (one population, three of its neurons, drawn) and one output neuron, and every
-  neuron is a binary tree of depth 2 or 4. Standard and resistive students are each trained on
-  a standard and a resistive teacher, so every model meets a teacher of its own kind and of the
-  other kind. (b)~Validation error of Resistive + BP divided by that of Standard + BP on the same seed
+  \caption{Validation error of Resistive + BP divided by that of Standard + BP on the same seed
   (same teacher, data and initial weights), for every teacher, optimiser, tree depth and number
   of hidden layers; gates on. Filled: couplings started at the standard model's effective
   strength (matched start); open: default start. Both come from the coupling sweep
@@ -474,7 +532,7 @@ gates, $0.92$ without).
 
 \paragraph{Setting by setting, the effect depends on where the couplings start.} The pooled
 ratios average effects of opposite sign. With the default start (open markers in
-Figure~\ref{fig:ratios}b; with Resistive + EP in Figure~\ref{fig:ratios-default}), single
+Figure~\ref{fig:ratios}; with Resistive + EP in Figure~\ref{fig:ratios-default}), single
 neurons have lower error with two-way coupling in every setting (ratios $0.35$--$0.89$) and
 depth-2 trees are at or below the standard model's error almost everywhere, but depth-4 trees
 with hidden layers have 28--76\% higher error under normalised SGD on both teachers
@@ -517,7 +575,7 @@ below it.
   \centering
   \includegraphics[width=\linewidth]{fig_ladder.pdf}
   \caption{Where EP's gap to backpropagation comes from, and how it closes, on the
-  teacher--student task (Figure~\ref{fig:ratios}a). (a)~The
+  teacher--student task (Figure~\ref{fig:task}). (a)~The
   approximation ladder: each box is a way of training the same network, and each arrow
   changes one thing (in bold) relative to the box before it; \ding{172}--\ding{174} are the
   steps whose cost (b) measures. The bottom row replaces the scalar broadcast \ding{173}, which
@@ -734,7 +792,12 @@ energy, and it is what makes EP exact here.
 \paragraph{Solving it.} The steady state is now nonlinear, so there is no single-pass fold.
 It is found by Newton steps, each an exact solve of the tree-structured system (one pass from
 the tips to the soma and one back), with a Gauss--Newton step wherever the Hessian is not
-positive definite and backtracking on the energy. It converges in 4--9 steps. Training uses
+positive definite and backtracking on the energy. It converges in 4--9 steps in double
+precision. (In single precision its stopping test, an absolute tolerance on the energy
+gradient, can be out of reach: on the 120-compartment trees of Section~\ref{sec:shapes} it
+was never met and every relaxation ran its 50 steps. Values and gradients are unaffected;
+Section~\ref{sec:shapes} uses the library's solver, which stops on the step size and gives
+the same gradients, cosine 1.000000 in single and double precision.) Training uses
 EP's small-nudge limit, which for this model equals backpropagation (implicit
 differentiation at the steady state). Code: study condition \code{res\_genergy}. It reuses the library population's synapses, couplings and
 gates; only the steady state is computed differently.
@@ -783,6 +846,205 @@ $p<10^{-11}$.}
   slightly worse under Adam (1.03).
   \item \textbf{Cost:} about 4--8$\times$ backpropagation per run on CPU, because the steady
   state takes 4--9 Newton steps instead of one pass.
+\end{itemize}
+
+\subsection{Tree shape and the learning rule}
+\label{sec:shapes}
+
+\paragraph{Why.} If EP is to help define neuron classes (which dendritic morphology suits
+which task), the first question is whether the learning rule changes which morphology learns
+a task best. If every rule ranked tree shapes the same way, the rule would be irrelevant to
+morphology; if a local rule ranks them differently from backpropagation, the morphology it
+selects says as much about the rule as about the task.
+
+\paragraph{Design.} The four tree shapes of the DendriNet paper's Fig.~2G/H, all with 120
+dendritic compartments and 4 excitatory and 2 inhibitory synapses each: [120] (120 branches
+on the soma; the \emph{flat} tree), [10,11], [8,2,6] and [3,3,3,3] (branch factors from the
+soma to the tips). Every student shape learns from teachers of every shape (4$\times$4), so
+that a shape that only matches its own teacher can be told apart from a shape that learns
+well. Students have their own synapse placement rather than the teacher's (study option
+\code{--placement own}), so a student whose tree matches the teacher's does not share its
+connectivity, and a given student is identical across teachers and rules. Otherwise the
+task and protocol are those of Section~\ref{sec:design}: two-way teachers, 1 and 2 hidden
+populations of 8 neurons and one output, gates on, Adam and normalised SGD, learning rate
+chosen per teacher shape, student shape, hidden layers, rule and optimiser on 3 seeds,
+16 paired evaluation seeds. Scores are pooled as geometric means over teachers, hidden layers,
+optimisers and seeds; intervals and the probability that a shape is best come from 2\,000
+bootstrap resamples of the evaluation seeds. Rules:
+\begin{itemize}
+  \item backpropagation on one-way students (\code{std\_bp}) and on two-way students
+  (\code{res\_bp});
+  \item EP within trees with the scalar broadcast between neurons (\code{res\_ep\_limit});
+  \item EP within trees with Kolen--Pollack feedback weights between neurons
+  (\code{res\_ep\_kp}), which learn towards the forward weights without weight transport,
+  so strictly no longer EP between neurons;
+  \item EP across the whole network (\code{res\_ep\_sym}, Section~\ref{sec:ep-network});
+  \item from the third sweep on, the gated-energy model of Section~\ref{sec:genergy} trained
+  by its exact gradient (\code{ge\_bp}) and by genuine EP with finite nudges
+  (\code{ge\_ep}, $\beta=0.01$, nudged phases in double precision).
+\end{itemize}
+Three sweeps, each building on the last: from the default start
+(\code{shape\_sweep\_01}, 9\,920 runs, plus 1\,984 runs of the matched-start two-way model),
+with every two-way rule from the matched start of Appendix~\ref{app:coupling}
+(\code{shape\_sweep\_02\_matched}, 7\,936 runs), and with the gates inside the energy
+(\code{shape\_sweep\_03\_genergy\_matched}, 3\,968 runs). No run diverged. Every student
+explains at least 97\% of the target variance (pooled NMSE 0.004--0.028), so the differences
+below are real but small in absolute terms.
+
+\paragraph{Result 1: from the default start, the flat tree wins under every rule.} The [120]
+student has the lowest error under every rule (probability of being best 100\%), and every
+rule ranks the four shapes in the same order as backpropagation (Kendall $\tau=+1.00$). Even
+the [3,3,3,3] teacher is learned best by the flat student; the student of the teacher's own
+shape is best for only 1 of the 4 teachers. The rules differ only in how much shape matters:
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Error ratio to two-way backpropagation, default start & [120] & [10,11] & [8,2,6] & [3,3,3,3] \\
+\midrule
+EP, scalar broadcast & 1.31 & 1.34 & 1.30 & 0.86 \\
+EP, Kolen--Pollack & 1.32 & 1.45 & 1.49 & 1.14 \\
+EP, whole network & 1.00 & 1.05 & 1.06 & 1.03 \\
+One-way backpropagation & 1.16 & 0.92 & 0.73 & 0.85 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last row looked like a problem for two-way coupling: one-way students beat two-way
+students on every branched tree. Under Adam the one-way advantage holds only on [8,2,6]
+(0.73; [10,11] 1.07, [3,3,3,3] 0.95, interval including 1); under normalised SGD on all three
+(0.79, 0.72, 0.76).
+
+\paragraph{Why: two-way trees start under-coupled, the more so the deeper they are.} At the
+default start a two-way tree has the one-way tree's couplings $g$, but its effective coupling
+$gh/(g+h)$ is smaller (Appendix~\ref{app:coupling}), and the loss compounds from level to
+level. Effective coupling relative to $g$ at the start, tips first (hidden population, mean
+over the training inputs and 3 seeds; \code{data/shape\_attenuation.txt}):
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& Default start, per level & Tips to soma & Matched start, per level \\
+\midrule
+{[120]} & 0.92 & 0.92 & 1.00 \\
+{[10,11]} & 0.53, 0.85 & 0.45 & 1.00, 1.00 \\
+{[8,2,6]} & 0.38, 0.49, 0.81 & 0.15 & 0.58, 1.00, 1.00 \\
+{[3,3,3,3]} & 0.23, 0.50, 0.64, 0.67 & 0.05 & 0.30, 1.00, 1.00, 1.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+By reciprocity the error reaching a tip synapse shrinks by the same factors. Normalised SGD
+takes one step length for all parameters, so distal synapses in deep two-way trees barely
+learn; Adam's per-parameter step largely compensates, which is why the one-way advantage is
+mostly a normalised-SGD effect. The matched start removes the handicap wherever the child's
+conductance allows it; the thin distal compartments of the two deepest trees cannot reach the
+one-way coupling even at the $10g$ cap.
+
+\paragraph{Result 2: from the matched start, two-way wins on every shape, and the rule
+changes the best shape.} The matched start leaves the flat tree unchanged (error ratio to the
+default start 1.00) and lowers the two-way error by 25\%, 45\% and 36\% on [10,11], [8,2,6]
+and [3,3,3,3], so that two-way beats one-way on every shape (one-way$/$two-way 1.16, 1.22,
+1.32, 1.33), under both optimisers. Branched students now learn branched teachers best, but
+only under some rules (Table~\ref{tab:shape-best}, first five rows): backpropagation and the
+scalar broadcast choose [10,11] for every branched teacher, while Kolen--Pollack and
+whole-network EP choose the flat tree for every teacher.
+
+\paragraph{Why whole-network EP prefers the flat tree.} With the gates outside the energy,
+the error that whole-network EP returns through a synapse uses the tree's passive response
+and ignores the slopes of the gates along the path, and a branched tree has more gated levels
+on that path. At the matched start (one hidden layer, [8,2,6] teacher, 3 seeds;
+\code{data/shape\_gradient\_alignment.txt}), EP within trees agrees with backpropagation on
+every shape (cosine 0.93--0.98), but the errors whole-network EP sends to the hidden neurons
+fall from cosine 0.95 on the flat tree to 0.74--0.81 on the branched trees. This does not
+explain everything: the scalar broadcast is less aligned still (0.54--0.77) and keeps the
+branched trees on top.
+
+\paragraph{Result 3: with the gates inside the energy, EP chooses the same branched tree as
+backpropagation.} The gated-energy model makes EP exact, so whatever shape it prefers comes
+from the model, not from an approximation.
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Rule & teacher [120] & [10,11] & [8,2,6] & [3,3,3,3] \\
+    \midrule
+    Backprop, one-way & [120] & [120] & [120] & [10,11]\,0.91 \\
+    Backprop, two-way & [120] & [10,11]\,0.97 (89\%) & [10,11]\,0.81 & [10,11]\,0.82 \\
+    EP, scalar broadcast & [120] & [10,11]\,0.89 & [10,11]\,0.74 & [10,11]\,0.78 \\
+    EP, Kolen--Pollack & [120] & [120] & [120] & [120] \\
+    EP, whole network & [120] & [120] & [120] & [120] \\
+    \midrule
+    Gates inside, exact gradient & [120] & [10,11]\,0.79 & [10,11]\,0.72 & [10,11]\,0.75 \\
+    Gates inside, EP & [120] & [10,11]\,0.79 & [10,11]\,0.68 & [10,11]\,0.75 (99\%) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Best student shape for each teacher shape, from the matched start, both optimisers
+  pooled: the student with the lowest geometric-mean error, then its error relative to the
+  flat [120] student (below 1: the branched student is better). It is best in 100\% of
+  2\,000 bootstrap resamples of the seeds unless a share is given. Two-way rules start from
+  the matched couplings; the one-way model has nothing to match. Sweeps
+  \code{shape\_sweep\_02\_matched} (first five rows) and
+  \code{shape\_sweep\_03\_genergy\_matched}; \code{data/analysis\_shape\_gates\_in\_energy.txt},
+  section 6.}
+  \label{tab:shape-best}
+\end{table}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Error ratio, paired & [120] & [10,11] & [8,2,6] & [3,3,3,3] \\
+\midrule
+Exact gradient: gates inside / outside & 1.06 & 0.93 & 0.78 & 0.86 \\
+Whole-network EP: gates inside / outside & 1.08 & 0.67 & 0.53 & 0.67 \\
+Gates inside: EP / exact gradient & 1.01 & 0.99 & 1.00 & 0.99 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Geometric mean over paired runs (same student, teacher and seed), all teachers,
+hidden layers and optimisers. Every 95\% interval lies within $\pm0.02$ of its entry; in the
+last row they include 1 except on [120] (1.004--1.021).
+\code{data/analysis\_shape\_gates\_in\_energy.txt}, section 7.}
+\begin{itemize}
+  \item \textbf{EP with the gates inside the energy chooses [10,11] for every branched
+  teacher}, as backpropagation does, and in 99--100\% of resamples. Its errors equal those of
+  its exact gradient (ratio 0.99--1.01).
+  \item \textbf{The gated-energy model favours branching more strongly} than the model with
+  the gates outside: the best branched student beats the flat one by 21--32\%, against
+  3--19\% for backpropagation with the gates outside, and its errors on branched students are
+  the lowest of any rule (7--22\% below two-way backpropagation with the gates outside).
+  \item \textbf{Moving the gates inside changes whole-network EP the most}: 33--47\% lower
+  error on branched students, 8\% higher on the flat one.
+  \item \textbf{The solver was never a problem here}: every sample of every gated-energy run
+  reached its minimum in every epoch, in at most 18 Newton steps (the gates are fixed in this
+  study, so they cannot steepen as on CIFAR-10, Section~\ref{sec:cifar-multistable}).
+\end{itemize}
+
+\paragraph{What it shows.} Which morphology a learning rule selects depends on whether the
+rule computes accurate gradients through the dendritic gates. Rules that return errors
+through gates that sit outside the energy (Kolen--Pollack and whole-network EP) favour the flat
+tree; once the gates are part of the energy, EP is exact and favours the same branched
+morphology as backpropagation, and more strongly than backpropagation on today's model. Two
+earlier findings had to be removed first for this to show: the default start handicaps
+two-way branched trees, and the shape comparison must cross teachers and students and keep the
+student's connectivity its own.
+
+\paragraph{Caveats.}
+\begin{itemize}
+  \item One synthetic task, on which the differences are a few per cent of a small error.
+  The [120] teacher is learned best by the [120] student under every rule, and the deepest
+  student, [3,3,3,3], is never best, even for its own teacher: only part of its couplings can
+  be matched (above).
+  \item The optimisers do not always agree. Under Adam the scalar broadcast prefers the flat
+  tree for the [10,11] teacher (85\% of resamples). Under normalised SGD the best student for
+  the [3,3,3,3] teacher is uncertain for the gated-energy model ([10,11] in 62\% of
+  resamples with the exact gradient, [8,2,6] in 54\% with EP), and there the learning rate of
+  the [3,3,3,3] student was often chosen at the top of the grid (3.0, for 16 of the 17
+  gated-energy configurations that chose it),
+  so its step size may be under-tuned. The rules with the gates outside chose the top rate
+about as often under normalised SGD (7--8 of 32 configurations each; Kolen--Pollack 19 of 32;
+\code{data/selected\_lr\_shape\_*.json}).
+  \item The matched start is computed from the model with the gates outside, and used
+  unchanged for the gated-energy students, so both start from identical parameters.
 \end{itemize}
 
 \section{CIFAR-10}
@@ -1239,6 +1501,253 @@ On CIFAR-10, then, exact EP inside every dendritic tree, with backpropagation on
 readout, trains as well as backpropagation, on a model whose only active nonlinearity is at
 the soma and which is 1 point below the gated network.
 
+\subsection{Approximate EP on the gated network}
+\label{sec:cifar-ep-approx}
+
+Exact EP has so far needed a concession: passive dendrites, or gates inside the energy. The
+remaining question for CIFAR-10 is whether the paper's own gates, outside the energy, can be
+trained by an EP rule anyway, accepting the approximation. That network has no energy, but
+EP's estimate for the passive tree is still defined (Section~\ref{sec:ep-network}): the soma
+error spreads to the tips through the passive couplings, $\Delta V_{\mathrm{soma}} =
+-\delta/h_{\mathrm{soma}}$ and $\Delta V_k = g_k\,\Delta V_{\mathrm{parent}}/(h_k+g_k)$, leaving
+out the gates' slopes, and each synapse and coupling reads the change of its local energy
+derivative. It is computed in closed form, so there is no relaxation, no $\beta$ and no
+multistability, and the forward pass is the backpropagation model's own. The library option
+(\code{outside\_gates: approximate}) also trains the dendritic gates, treating a gate's output
+as the current $g^{\mathrm{eff}}_k u_k$ that it injects into its parent; the soma gate's update
+is exact. Appendix~\ref{app:approx-ep} gives the rule in full, why the gate update takes this
+form, and what is exact. Without gates the rule equals backpropagation to $2\times10^{-10}$. On the full
+network at initialisation its synapse and gate updates point the same way as
+backpropagation's (cosine 1.000) but are 1.3--3.2 times larger towards the tips, the missing
+gate slopes; its coupling updates agree poorly (cosine 0.12--0.81). The readout learns by
+backpropagation, as before; 20 seeds, otherwise the protocol of
+Section~\ref{sec:cifar-coupling}.
+\begin{itemize}
+  \item \textbf{Approximate EP trains 0.9 points below backpropagation:} 50.70\% [50.54,
+  50.88], $-0.91$ points [$-1.16$, $-0.65$] from backpropagation on the same gated network,
+  better in 2 of 20 seeds (Fig.~\ref{fig:cifar-accuracy}).
+  \item \textbf{It keeps only a small part of what the gates add:} $+0.34$ points [$+0.14$,
+  $+0.55$] over exact EP on the soma-gate model (better in 15 of 20 seeds), and $+0.12$ [$-0.14$,
+  $+0.37$] over backpropagation on the soma-gate model (11 of 20).
+  \item \textbf{Cost:} 4.2\,s per epoch against 3.0 for backpropagation on the same network,
+  and it trains longer (best epoch 112 [54, 171] epochs later), about 0.6\,h per run.
+\end{itemize}
+On CIFAR-10, then, EP matches backpropagation where it is exact and loses most of the dendritic
+gates' benefit where it is not. Exactness matters in practice, which keeps the EP-exact
+dendritic nonlinearities of Section~\ref{sec:gates} on the agenda. Two parts of the rule are
+open to improvement and untested: the gate update is my choice (the synthetic study kept the
+gates fixed), and the coupling updates are poor. Whether the loss comes from these, or from the
+synapses' updates drifting as training steepens the gates, would show in the cosine between
+EP's and backpropagation's updates on checkpoints from different epochs, which needs no
+training.
+
+\section{Permuted covariance classification: a task that needs dendritic gates}
+\label{sec:pcc}
+
+\paragraph{Why this task.} Clean CIFAR-10 barely needs the dendritic gates (1.03 points,
+Section~\ref{sec:cifar-passive}). The lab's permuted covariance classification (PCC) task
+(Jones et al., arXiv:2607.24503) was built so that it does: each of 4 classes is a permutation
+of one block-correlated covariance over 200 input channels (blocks of 10, $r=0.9$ within a
+block, $0.3$ between), drawn through a Gaussian copula so that every channel is uniform on
+$(0,1)$ in every class. No single channel carries class information; LDA reaches about 35\%,
+QDA 100\%. In the paper a 7-compartment DendriNet (4 neurons, binary trees of depth 2) solves
+it only when shunting, the dendritic nonlinearity and structural plasticity (DeepST) are all
+active.
+
+\paragraph{Protocol (the paper's).} The 4 soma outputs are the class scores, with no learned
+scale; loss cross-entropy; Adam (synapses 0.1, couplings and gates 0.001), clipping at 5,
+batch 256, at most 3\,000 epochs with patience 200 on the validation loss; 8\,000/1\,000/1\,000
+samples; 40 seeds, each with its own data. The test accuracy of the best-validation
+checkpoint is reported. Every compartment receives 20 E and 20 I contacts (density 0.1);
+DeepST prunes and regrows contacts across the whole tree under a fixed budget. The dendritic
+nonlinearity is the paper's Poirazi gate,
+\[
+  r(V)=\begin{cases}V, & V\le b,\\ b+(1-b)\tanh\!\big(m\,(V-b)/(1-b)\big), & V>b,\end{cases}
+  \qquad m=4,\; b=0.25 \text{ (fixed)},
+\]
+which differs from the parametric tanh of the other sections: its slope $r'$ is 1 below the
+threshold, jumps to 4 at it and falls to near 0 once the gate saturates (above $V\approx0.6$).
+In the paper's analysis this is how the network computes: for non-preferred classes,
+excitation and inhibition are correlated and the distal voltage stays in the linear range;
+for the preferred class part of it crosses into the amplifying range.
+
+\paragraph{Reading the losses.} Because the class scores are soma outputs in $[0,1]$, the
+cross-entropy lies between $\log(1+3/e)\approx0.744$ (correct soma at 1, the others at 0) and
+$\log 4\approx1.386$ (chance). A loss of 1.03 corresponds to 95\% accuracy and 1.15 to about
+78\%, so models below are compared by accuracy.
+
+\subsection{Reproduction}
+\label{sec:pcc-repro}
+
+On the paper's code (Ilenna Jones's branch \code{iss335\_integrate\_deepst\_MR}, 40 seeds) the
+first reproduction reached 0.896 and underfit. The paper's accuracy returns when regrown
+contacts start strong: 0.951 [0.949, 0.954], against about 0.95 in the paper (its Fig.~2C).
+The branch's commit \code{b73ab1e} (9 April 2026) changed regrown weights from $1.102$
+($\mathrm{softplus}$ applied twice to the configured 0.01) to 0.01, so the paper's runs most
+likely used the earlier behaviour. Ported to the library's \code{develop} (the PCC dataset,
+DeepST pooled over the whole tree and the regrowth weight as opt-in options), the same model
+reaches 0.946 [0.943, 0.949], 0.49 points [0.09, 0.91] below the paper's code on the same seeds;
+the port updates rewiring after the optimizer step, clears the optimizer state of rewired
+contacts and draws rewiring noise from the topology seed. All results below are on
+\code{develop}.
+
+\subsection{Two-way coupling and coupling strength}
+\label{sec:pcc-coupling}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model (40 seeds, backpropagation) & Test accuracy (\%) & Paired difference from one-way (points) \\
+\midrule
+One-way (paper) & 94.6 [94.3, 94.9] & \\
+Two-way, default start & 94.7 [94.5, 95.0] & $+0.08$ [$-0.29$, $+0.45$], 24/40 \\
+Two-way, matched start & 96.4 [96.2, 96.7] & $+1.80$ [$+1.37$, $+2.25$], 36/40 \\
+One-way, matched couplings (control) & 96.6 [96.4, 96.8] & $+1.96$ [$+1.61$, $+2.30$], 39/40 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two-way coupling from the default start changes nothing. The matched start
+(Section~\ref{sec:twoway}) gains 1.8 points, but it raises the couplings as well as making them
+two-way. The control (\code{axial\_coupling\_init: matched\_strength}) gives a one-way tree the
+couplings that the matched start gives the two-way tree, with the same weights and
+calibration batches. It gains as much: control minus matched two-way $+0.16$ points [$-0.18$,
+$+0.52$], better on 19 of 40 seeds. On PCC the gain is coupling strength, not two-way
+coupling. This is the control that Appendix~\ref{app:coupling} lacked for the synthetic task.
+
+\subsection{The dendritic gates, and EP without them}
+\label{sec:pcc-gates}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model (40 seeds; two-way) & Test acc.\ (\%) & Paired diff.\ from one-way (points) \\
+\midrule
+Gates, matched start, approx.\ EP & 38.7 [34.1, 43.6] & $-55.95$ [$-60.58$, $-51.04$], 0/40 \\
+Soma gate only, backpropagation & 36.7 [33.3, 40.3] & $-57.91$ [$-61.31$, $-54.32$], 0/40 \\
+Soma gate only, exact EP & 37.9 [34.5, 41.3] & $-56.77$ [$-60.17$, $-53.24$], 0/40 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{The dendritic gates are the task.} Passive dendrites with only the soma's gate
+  reach 36.7\%, chance being 25\%: the gates are worth about 58 points here, against 1 on
+  CIFAR-10. This agrees with the paper's ablations.
+  \item \textbf{Exact EP is exact, on a model that cannot do the task.} On the soma-gate model EP
+  matches the backpropagation gradient to $4\times10^{-6}$ at initialisation ($\beta=0.001$,
+  nudged phases in float64) and trains as well: $+1.14$ points [$-0.75$, $+3.30$], better on 23
+  of 40 seeds.
+  \item \textbf{Approximate EP learns no more than a passive tree.} On the gated network
+  (matched start) it trains 57.75 points [52.92, 62.40] below backpropagation on the same
+  model, 0 of 40 seeds better, ending near the soma-gate model. At initialisation its synapse
+  updates only partly agree with backpropagation's (cosine 0.29--0.81 by level) and its coupling
+  updates point against it (cosine $-0.98$ and $-0.94$). The gates are fixed here, so the
+  gate update of Appendix~\ref{app:approx-ep} plays no part.
+\end{itemize}
+
+\paragraph{Why the approximation fails on this task.} EP reads the gradient from how the
+settled state moves when the output is nudged. Write the steady state as $F(V,\theta)=0$
+and $J=\partial F/\partial V$. The gradient is $dL/d\theta=-\nabla_VL^{\top}J^{-1}\partial_\theta
+F$, which propagates the error with $J^{-\top}$; the nudge moves the state by
+$-\beta J^{-1}\nabla_VL$, which propagates it with $J^{-1}$. The two agree only when $J$ is
+symmetric, that is when $F=\nabla_V\mathcal E$ for some energy. With the gates outside the
+energy a child drives its parent through $r_k(V_k)$ but is loaded by it passively:
+\[
+  \frac{\partial F_k}{\partial V_p}=-g_k,\qquad
+  \frac{\partial F_p}{\partial V_k}=-g_k\,r_k'(V_k).
+\]
+$J$ is not symmetric, and the nudge reaches each compartment without the gate slopes on the
+way down. That is the approximate rule (Appendix~\ref{app:approx-ep}): each compartment's
+error is backpropagation's divided by the product of the slopes $r'$ between it and the soma.
+With the Poirazi gate those slopes are 1, 4 or near 0 depending on the sample. Saturated
+branches, which backpropagation ignores, get full credit; branches at the steep part of the
+gate, where co-active inputs cross the threshold, get up to 4 times less per level. Each
+sample keeps the sign of its update, but the batch update is the gradient a passive tree would
+assign, evaluated at the gated tree's voltages, and a passive tree cannot do PCC. On CIFAR-10,
+where the slopes vary less across samples, the same rule kept the direction of the synapse
+updates (cosine 1.000, Table~\ref{tab:approx-init}) and lost 0.91 points. The coupling updates
+are probably reversed because the gradient involves $r_k(V_k)-V_p$ (the parent is driven by
+the gated output) while the rule uses $V_k-V_p$; above the threshold $r(V)>V$, so the two
+differ in sign whenever the parent's voltage lies between $V_k$ and $r_k(V_k)$. This has not
+been checked term by term.
+
+So, on PCC, approximate EP's result says nothing about EP on a gated tree: by construction it
+cannot learn more than a passive tree does. Testing EP on gated trees needs a model whose
+gates are inside an energy.
+
+\subsection{Membrane channels}
+\label{sec:pcc-membrane}
+
+Proposal A (Section~\ref{sec:gates}) keeps EP exact and the energy convex. Section~\ref{sec:plan}
+planned to rerun it with a channel much stronger than the leak if the dendritic gates
+mattered. On PCC the compartments' own conductance is $a\approx15$ (5th--95th percentile
+7--25 at initialisation) and the couplings $g=16.65$. The sweep: starting conductance
+$g_c\in\{3,10,30,100\}$ (up to about $7a$) $\times$ slope $m\in\{3,10,30\}$, thresholds
+calibrated on training batches, channels learned (learning rate 0.001) or held at their
+starting values (\code{param\_groups.membrane\_channel\_lr: 0}), 3 seeds each, 72 runs.
+\begin{itemize}
+  \item \textbf{No setting learns PCC.} Test accuracy is 39--50\% in all 24 settings, 45--56 points
+  below one-way on average and below it on every seed; training accuracy is as low (40--52\%), so the models
+  underfit. The best, $g_c=10$, $m=30$, reaches 49.5\% fixed and 48.8\% learned. Fixed and
+  learned channels do equally well.
+  \item \textbf{Training switches the channels off.} In every setting 94--100\% of the
+  thresholds of the tip compartments move below 0. Voltages lie in $[0,1]$, so these channels
+  never open and the compartments become passive. Next to the soma, channels that start at
+  $g_c=30$ or 100 become hard thresholds near $V=0.1$ (conductance 60--190, slope
+  460--18\,600); those that start at 3 or 10 are switched off too.
+\end{itemize}
+A rectifying channel only lowers a compartment's gain ($dV/dI=1/(a+I_c')\le1/a$), whereas the
+Poirazi gate amplifies by up to 4 above its threshold. If PCC needs that amplification, no
+convex channel can provide it however it is tuned, which would explain why neither the
+starting values nor freezing them made a difference. This is untested; a direct test is the
+one-way gated model with the gate's slope above threshold set to 1, 1.5, 2, 3 and 4.
+
+\subsection{Gates inside the energy}
+\label{sec:pcc-genergy}
+
+\paragraph{Convexity.} For the Poirazi gate $\max|r''|=0.770\,m^2/(1-b)\approx16.4$, against
+$0.385\,m^2$ for the parametric tanh of Section~\ref{sec:cifar-multistable}. With $g=16.65$ and
+$a\approx15$, $\kappa=g\max|r''|/a\approx18$ at initialisation: unlike the CIFAR-10 model,
+which became non-convex as training steepened its gates, this one is non-convex from the
+start, and its gates are fixed. The hard gate also has a jump in slope at $b$, where Newton's
+curvature is undefined.
+
+\paragraph{A smoothed gate.} \code{reactivation.transition\_smoothing} (opt-in, default 0)
+replaces the switch at $b$ by a logistic blend of width $w$,
+$r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$ with $T$ the tanh branch; at $w=0.02$ it stays
+within 0.017 of the hard gate and is monotone. On a local 3-epoch run (seed 0, CPU, including
+start-up) it cuts the time from 136\,s to 40\,s (44\,s at $w=0.01$, 33\,s at $w=0.05$). Some
+samples still miss the 50-step cap: 2\% of a batch with the hard gate, 0.4\% at $w=0.02$. They
+converge after 60--243 steps, in float32 and float64 alike. The trace of one such sample
+shows the Hessian not positive definite for most of steps 12--50 and a growing gradient, before
+the state drops into a lower minimum (energy 80.951 to 80.892): as on CIFAR-10, the slow
+samples are crossing non-convex stretches between minima, and the smoothing removes the kink,
+not the multistability. The per-tree solver and exact pass of
+Section~\ref{sec:cifar-converge} apply unchanged.
+
+\paragraph{Backpropagation pilot (running).} Hard gate, default start, 5 seeds, about 20\,s per
+epoch on an A100. At about epoch 1\,500 of 3\,000, the best-validation checkpoints of seeds 1--4
+reach 76.9, 78.6, 81.3 and 78.4\% test accuracy (validation 76.0--79.4\%; seed 0's checkpoint
+was being rewritten when copied), and the validation loss is still falling (1.28 at epoch 50,
+about 1.15 at 1\,500). This is the first model with dendritic gates and an exact EP gradient
+that learns PCC well above the passive tree. It learns far more slowly than the gated network,
+which reaches its final loss of about 1.03 by epoch 200, and it is not yet near its 94.7\%.
+
+\paragraph{Next.} When the pilot ends: its final accuracy. Two runs are submitted: the
+one-way model with the smoothed gate (40 seeds; does $w=0.02$ keep the paper's accuracy?) and
+the gates-inside model with the smoothed gate (5 seeds, backpropagation). If the smoothed gate
+keeps the one-way accuracy, EP on the smoothed gates-inside model follows. EP needs two more
+relaxations per step, about three times backpropagation's time: about 40\,h for 3\,000 epochs
+with the hard gate, which does not fit a 24-hour job.
+
+\paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
+\code{one-way-matched-strength}, \code{membrane-channel-lr} and \code{smooth-poirazi-gate};
+study branch \code{study/pcc-two-way} (\code{studies/pcc/}); runs in
+\code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).
+
 \section{Contextual EMNIST: a task that needs dendrites}
 \label{sec:context}
 
@@ -1292,8 +1801,11 @@ step.
   \item \textbf{Scope of the EP results.} The EP comparisons with dendritic gates are on
   small networks (8 neurons per hidden population, 20 epochs, CPU) and a teacher copy. On
   CIFAR-10, EP has run on the gated-energy model for 10 epochs on one seed
-  (Section~\ref{sec:cifar-multistable}) and on the passive soma-gate model for 20 seeds
-  (Section~\ref{sec:cifar-ep-passive}); the membrane model has 3 backpropagation seeds.
+  (Section~\ref{sec:cifar-multistable}), on the passive soma-gate model for 20 seeds
+  (Section~\ref{sec:cifar-ep-passive}), and approximately, with the gates outside the energy,
+  on the gated network for 20 seeds (Section~\ref{sec:cifar-ep-approx}); the membrane model
+  has 3 backpropagation seeds. On PCC, exact EP has run on the soma-gate model and approximate
+  EP on the gated network (40 seeds each); EP on the gates-inside model has not run yet.
   \item \textbf{The synthetic advantage does not carry over to CIFAR-10.} The resistive
   advantage on the synthetic task (with a matched start, on both teachers) does not appear
   on CIFAR-10, where two-way coupling only speeds up convergence; there, dendritic
@@ -1305,22 +1817,30 @@ step.
   its child through the gate's slope (Section~\ref{sec:gates}). Only the passive axial
   coupling is reciprocal physically. The study code also contains variants without weight
   transport (fixed random or Kolen--Pollack feedback weights), which strictly are no longer
-  EP; they are not part of these results.
+  EP; Kolen--Pollack feedback appears only as a comparison in Section~\ref{sec:shapes}.
   \item \textbf{The gated-energy solver.} Solving each tree on its own, with the exact pass
   where needed, is analysed (Section~\ref{sec:cifar-converge}) but not yet in the library;
   bounding the gate slope so that $\kappa<1$ was set aside, since it changes the model to suit
-  the solver. Proposal A was piloted with $g_c=30$, comparable to $a_i$ (about 16--43 on
-  CIFAR-10), so its clamping was weak, and training moved most thresholds below 0; if
-  contextual EMNIST shows that the dendritic gates matter, the next steps are A with
-  $g_c\gg a_i$ and Proposal B (Section~\ref{sec:gates}).
+  the solver. On PCC the Poirazi gate makes the energy non-convex from the start
+  ($\kappa\approx18$), and the slow samples cross non-convex stretches there too; a smoothed
+  gate removes the kink, not the multistability (Section~\ref{sec:pcc-genergy}). Proposal A was
+  piloted on CIFAR-10 with $g_c=30$, comparable to $a_i$ (about 16--43), so its clamping was
+  weak, and training moved most thresholds below 0. On PCC, A with $g_c$ up to about $7a$ does
+  not learn the task (Section~\ref{sec:pcc-membrane}); Proposal B (Section~\ref{sec:gates})
+  remains untried.
   \item \textbf{Coupling strength.} Matched two-way and one-way models have the same average
-  effective coupling, so their comparison is at equal strength; a one-way model given the
-  same (larger) raw couplings would show whether one-way accuracy depends on coupling strength
-  at all.
+  effective coupling, so their comparison is at equal strength. The control that gives a
+  one-way model the same (larger) raw couplings (\code{axial\_coupling\_init:
+  matched\_strength}) has run on PCC, where it gains as much as the matched two-way model
+  (Section~\ref{sec:pcc-coupling}); on the synthetic task and CIFAR-10 it has not run.
   \item \textbf{Scope of the implementation.} Two-way coupling covers feedforward trees and
   feedforward population networks; recurrent, stepped and transformer cores raise an error.
-  \item \textbf{Planned.} The paper's tree-shape and input-routing comparison (its
-  Fig.~2G/H: [120], [10,11], [8,2,6], [3,3,3,3]), one-way against two-way; its robustness
+  \item \textbf{Tree shapes beyond the synthetic task.} The tree-shape comparison
+  (Section~\ref{sec:shapes}) is on one synthetic task with fixed gates; on CIFAR-10 the gates
+  steepen, and the gated-energy model became multistable (Section~\ref{sec:cifar-multistable}).
+  \item \textbf{Planned.} The paper's tree-shape and input-routing comparison on CIFAR-10 (its
+  Fig.~2G/H: [120], [10,11], [8,2,6], [3,3,3,3]), one-way against two-way from the matched
+  start, and with the gates inside the energy; its robustness
   protocol (Fig.~4: noise and gain applied to trained networks), which needs no training and
   can run on the 40 CIFAR-10 networks already trained; morphology ablations (no tree, tree
   shapes, lesions); a fused GPU kernel for two-way coupling (Section~\ref{sec:cost}).
@@ -1365,7 +1885,11 @@ one-pass backpropagation on CPU on the synthetic task, and on CIFAR-10 after tra
 (backpropagation) to 36 (EP) times as much per epoch as the two-way model on an A100, because
 the energy became multistable. The membrane model costs 3.5 times the two-way model per epoch
 on CIFAR-10. EP on the soma-gate model costs 1.9 times backpropagation on the same model
-(8.5 against 4.5\,s per epoch, about 1.7\,h per run).
+(8.5 against 4.5\,s per epoch, about 1.7\,h per run), and approximate EP on the gated network
+1.4 times (4.2 against 3.0\,s per epoch, about 0.6\,h per run). On the 120-compartment trees
+of Section~\ref{sec:shapes}, with the library's solver, a gated-energy run costs 10.8 times
+two-way backpropagation (16.4 times with EP) on one CPU thread; the rules with the gates
+outside cost 1.9 times (\code{data/shape\_runtime.txt}).
 
 \appendix
 \clearpage
@@ -1455,14 +1979,14 @@ exactly.
   standard model under both (Adam $0.66$, 220/256; normalised SGD $0.87$, 177/256) and on
   both teachers, including standard teachers ($0.88$ and $0.91$), where the default-start
   model was on par. Setting by setting, it removes the default start's losses in depth-4
-  trees with hidden layers (Figure~\ref{fig:ratios}b, against
+  trees with hidden layers (Figure~\ref{fig:ratios}, against
   Figure~\ref{fig:ratios-default}).
 \end{itemize}
 
 \begin{figure}[!tbp]
   \centering
   \includegraphics[width=\linewidth]{fig_ratios_default.pdf}
-  \caption{The comparison of Figure~\ref{fig:ratios}b at the default start, with
+  \caption{The comparison of Figure~\ref{fig:ratios} at the default start, with
   Resistive + EP as well (main sweep, Section~\ref{sec:results}): validation error of each
   resistive condition divided by that of Standard + BP on the same seed, gates on. Points:
   geometric means over 16 seeds; bars: 95\% seed-bootstrap intervals. Single seeds are not
@@ -1484,5 +2008,98 @@ CIFAR-10 network (40E/10I contacts per compartment) is also under-coupled at the
 start, though less: measured on CIFAR-10 images, $g h/(g+h)$ is $0.60$, $0.77$, $0.79$ and
 $0.70$ of $g$ from the tips to the soma, and $h$ exceeds $g$ at every level, so an exact
 match is possible there.
+
+\section{Approximate EP with the gates outside the energy}
+\label{app:approx-ep}
+
+This appendix sets out the rule of Section~\ref{sec:cifar-ep-approx} (library option
+\code{outside\_gates: approximate}): EP's closed-form estimate for a two-way tree whose gates
+sit outside the energy.
+
+\paragraph{The free state.} The forward pass is the library's two-way pass. Folding from the
+tips, compartment $n$, with own conductance $a_n=L+E_n+I_n$ and synaptic current $c_n=E_n$
+(reversal potentials 1 and 0), has the folded voltage
+\[
+  \tilde V_n=\frac{c_n+\sum_{k}g^{\mathrm{eff}}_k u_k}{h_n},\qquad
+  h_n=a_n+\sum_{k}g^{\mathrm{eff}}_k,\qquad
+  g^{\mathrm{eff}}_k=\frac{g_k h_k}{g_k+h_k},\qquad u_k=r_k(\tilde V_k),
+\]
+summing over its children $k$. One pass back from the soma gives every compartment's voltage,
+$V_{\mathrm{soma}}=\tilde V_{\mathrm{soma}}$ and $V_k=(\tilde V_k h_k+g_kV_{\mathrm{parent}})/(h_k+g_k)$,
+and the neuron's output is $y=r_{\mathrm{soma}}(V_{\mathrm{soma}})$.
+
+\paragraph{The nudge.} With $\delta=\partial L/\partial y\cdot r'_{\mathrm{soma}}(V_{\mathrm{soma}})$,
+the error at the soma's voltage, the nudge is the passive tree's linear response to the
+current $-\delta$ injected at the soma:
+\[
+  \Delta V_{\mathrm{soma}}=-\frac{\delta}{h_{\mathrm{soma}}},\qquad
+  \Delta V_k=\frac{g_k\,\Delta V_{\mathrm{parent}(k)}}{h_k+g_k}.
+\]
+This is the derivative of the nudged state with respect to $\beta$, so no finite $\beta$ enters.
+It is what a current injected into a resistive tree would do; the gates' slopes, which the
+signal would cross on its way up, are left out on the way down.
+
+\paragraph{The updates.} Each parameter $\theta$ of the passive energy
+$E=\sum_n\big(\tfrac12a_nV_n^2-c_nV_n\big)+\sum_k\tfrac12g_k(V_k-V_{\mathrm{parent}(k)})^2$ is updated by
+$\partial_\theta(\partial E/\partial V)\cdot\Delta V$, the change of its local energy derivative:
+\begin{itemize}
+  \item an excitatory synapse $w_{nj}$: $x_j(V_n-1)\,\Delta V_n$; an inhibitory one: $x_jV_n\,\Delta V_n$;
+  \item a coupling $g_k$: $(V_k-V_{\mathrm{parent}})(\Delta V_k-\Delta V_{\mathrm{parent}})$;
+  \item an input $x_j$: $\sum_n w_{nj}(V_n-E_{\mathrm{rev}})\,\Delta V_n$, the error passed to the
+  neurons below;
+  \item a dendritic gate's parameters $\theta_k\in\{m_k,b_k\}$:
+  $-g^{\mathrm{eff}}_k\,\Delta V_{\mathrm{parent}(k)}\,\partial u_k/\partial\theta_k$;
+  \item the soma gate's parameters: $\partial L/\partial y\cdot\partial r_{\mathrm{soma}}/\partial\theta$,
+  exact.
+\end{itemize}
+
+\paragraph{Why the gate update takes this form.} The gates appear in no energy, so EP itself
+gives them no update; the synthetic study kept them fixed. A gate's output enters its parent
+as the current $g^{\mathrm{eff}}_ku_k$ (the numerator of $\tilde V_{\mathrm{parent}}$). In a
+passive circuit, by reciprocity, the soma's response to a unit current injected at compartment
+$p$ equals $p$'s response to a unit current injected at the soma, so the loss changes with a
+current injected at $p$ by $\delta\,T_p=-\Delta V_p$, where $T_p$ is that response. Hence
+$\partial L/\partial u_k\approx-g^{\mathrm{eff}}_k\,\Delta V_{\mathrm{parent}(k)}$. The rule is
+local: it uses the gate's own derivative, its own coupling and its parent's change in the nudged
+state.
+
+\paragraph{What is exact.} Without gates the tree is a linear resistive circuit and every update
+equals the backpropagation gradient (checked to $2\times10^{-10}$ on the CIFAR-10 population).
+With gates, the signal from compartment $p$ to the soma crosses the slope of every gate in
+between, and the passive nudge omits that product of slopes. So the soma gate's and the
+top-level gates' updates are exact; deeper synapses and gates get the right direction, as long
+as the slopes are similar across compartments, but the wrong size; and the couplings are
+estimated least well, because in the gated pass $g_k$ sets both the series conductance and the
+gated current $g^{\mathrm{eff}}_ku_k$, whereas the passive energy treats the link as passive
+only. Table~\ref{tab:approx-init} gives the agreement on the full network at initialisation.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Level (0: tips) & Synapses: size ratio & Gates: size ratio & Couplings into it: cosine \\
+\midrule
+0 & 3.2 & 2.4 & -- \\
+1 & 2.4 & 1.8 & 0.12 \\
+2 & 1.8 & 1.3 & 0.53 \\
+3 & 1.3 & 1.0 & 0.52 \\
+4 (soma) & -- & 1.0 (exact) & 0.81 \\
+\bottomrule
+\end{tabular}
+\caption{Approximate EP against backpropagation on the CIFAR-10 network at initialisation (64
+neurons, one batch of 256 random inputs). Synapse and gate updates have cosine 1.000 with
+backpropagation at every level; the table gives the ratio of their sizes, EP's over
+backpropagation's. Coupling updates differ in direction too.}
+\label{tab:approx-init}
+\end{table}
+
+\paragraph{Alternatives for the gates.} Three were possible: keep the gates fixed, as in the
+synthetic study, which trains fewer parameters than backpropagation does; train the gates by
+backpropagation and the rest by EP, which is not local; or the rule above, which is local and
+trains the same parameters as backpropagation. The runs use the third. Whether it contributes
+to the 0.91-point gap of Section~\ref{sec:cifar-ep-approx} is untested: the cosine between EP's
+and backpropagation's gate updates on checkpoints from different epochs, or a rerun with the
+gates fixed, would tell.
 
 \end{document}

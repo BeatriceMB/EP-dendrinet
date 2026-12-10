@@ -1,4 +1,4 @@
-"""Figure 2a of the report: the teacher-student task of Section 3.1 (a schematic, no data).
+"""Figure of Section 3.1: the teacher-student task (a schematic, no data).
 
     python scripts/fig_teacher_student.py            # writes fig_teacher_student.pdf
 
@@ -64,8 +64,7 @@ def draw(out):
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes([0, 0, 1, AH / H])
     ax.set_xlim(0, W); ax.set_ylim(0, AH); ax.axis("off")   # data units are inches
-    fig.text(0.005, 0.995, r"\textbf{a}\vphantom{Ih}", fontsize=10, va="top")
-    fig.text(0.03, 0.995, "Teacher--student task: a student learns to reproduce a fixed teacher of the same "
+    fig.text(0.005, 0.995, "Teacher--student task: a student learns to reproduce a fixed teacher of the same "
              "architecture", fontsize=9.5, va="top")
 
     # inputs

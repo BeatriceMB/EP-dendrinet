@@ -1,10 +1,10 @@
-"""Figure 2b and its appendix counterpart: resistive models against Standard + BP, setting by setting.
+"""Figure 3 (Section 3.2) and its appendix counterpart: resistive models against Standard + BP, setting by setting.
 
     python scripts/fig_ratios.py ~/runs/resistive_ablation_01 ~/runs/resistive_coupling_01
 
 Reads the stage-2 (evaluation) results, gates on, and writes, typeset by pdflatex in
 Computer Modern at the report's \\linewidth:
-- fig_ratios.pdf (Figure 2b), data/fig_ratios_data.csv: Resistive + BP with the matched and
+- fig_ratios.pdf (Section 3.2), data/fig_ratios_data.csv: Resistive + BP with the matched and
   the default start (coupling sweep, Appendix B);
 - fig_ratios_default.pdf (appendix), data/fig_ratios_default_data.csv: Resistive + BP and
   Resistive + EP with the default start (main sweep).
@@ -130,7 +130,7 @@ def main():
     (args.outdir / "data").mkdir(exist_ok=True)
     dm = compute(load(args.coupling_dir), MATCHED)
     dm.to_csv(args.outdir / "data" / "fig_ratios_data.csv", index=False, float_format="%.6g")
-    draw(dm, MATCHED, "b", "At matched coupling strength the resistive model has lower or equal error\n"
+    draw(dm, MATCHED, None, "At matched coupling strength the resistive model has lower or equal error\n"
          "in 31 of 32 settings; most losses of the default start (open) disappear", args.outdir / "fig_ratios.pdf")
     dd = compute(load(args.ablation_dir), DEFAULT)
     dd.to_csv(args.outdir / "data" / "fig_ratios_default_data.csv", index=False, float_format="%.6g")

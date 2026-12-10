@@ -1,0 +1,7 @@
+Cosine with backprop at the matched start, 1 hidden layer, teacher [8,2,6], gates on, mean of 3 seeds:
+hidden population's parameters | output population's parameters
+       120: exact +0.95 / +0.92 | scalar +0.77 / +0.92 | reciprocal +0.95 / +0.92
+     10-11: exact +0.98 / +0.98 | scalar +0.70 / +0.98 | reciprocal +0.74 / +0.98
+     8-2-6: exact +0.96 / +0.96 | scalar +0.62 / +0.96 | reciprocal +0.81 / +0.96
+   3-3-3-3: exact +0.93 / +0.93 | scalar +0.54 / +0.93 | reciprocal +0.78 / +0.93
+exact = EP within trees, exact errors between neurons; scalar = res_ep_limit; reciprocal = res_ep_sym
