@@ -166,17 +166,37 @@ the soma gate alone falls far short, Proposal A at channel strengths up to about
 recover the gates' effect, and the gates-inside model is the candidate whose backpropagation
 pilot is running; EP on it follows if it approaches the gated network
 (Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compares the soma gate
-alone with the gated two-way network.
+alone with the gated two-way network. Both outcomes are informative.
 \begin{itemize}
-  \item \textbf{If the soma gate comes close}, the CIFAR-10 conclusion holds on a task that
-  needs dendrites too, and stage 2 (EP against backpropagation on the soma-gate and membrane
-  models) completes the story.
-  \item \textbf{If it falls well short}, dendritic nonlinearity matters. Then Proposal A is
-  rerun with a channel much stronger than the leak ($g_c\gg a$; the CIFAR-10 pilot, and the
-  membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and a knee sharpened to
-  match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}), Proposal B is built, and the gates-inside model gets the
-  per-tree solver. All three are trained by backpropagation first, then EP on the one that
-  recovers most of the gated network's accuracy.
+  \item \textbf{If the soma gate comes close}, that is a mechanistic result in its own right.
+  On this task the DendriNet paper's shunting tree beats an additive tree by 3.3 points and a
+  parameter-matched MLP by 6.5 (Section~\ref{sec:context}); a soma-gate model that matches
+  the gated one would show that compartmentalised passive shunting, not the active dendritic
+  gates, carries that advantage. Its energy is convex, so stage 2 (running) then tests whether
+  exact EP, through physically reciprocal links, trains it as well as backpropagation.
+  \item \textbf{If it falls well short}, active dendritic nonlinearity matters, as on PCC.
+  Proposal A is then rerun with a channel much stronger than the leak ($g_c\gg a$; the
+  CIFAR-10 pilot, and the membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and
+  a knee sharpened to match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}); this is a
+  configuration change. Beyond it, two routes need engineering, and which comes first is a
+  choice to discuss:
+  \begin{itemize}
+    \item \emph{Gates inside the energy, with the exact per-tree solver}
+    (Section~\ref{sec:cifar-converge}). It keeps DendriNet's gates as they are, so it stays
+    closest to the paper's model. But the pull back through each gate's slope $r_k'$ is
+    carried by no ion channel, and even the exact global minimum can jump between basins as
+    the weights change, a loss discontinuity that neither EP nor implicit differentiation
+    sees. On a GPU the $O(K)$ lower envelope is sequential and may not beat the batched
+    $O(K^2)$ minimum at $K=64$.
+    \item \emph{Proposal B, a regenerative (NMDA-like) membrane current}
+    (Section~\ref{sec:gates}). It is biophysically grounded, keeps the axial links passive and
+    reciprocal, keeps each Newton step a single tree solve, and has a direct convexity knob
+    ($\gamma m/2<L+E+I$ for the quietest input). While convex it amplifies but cannot switch,
+    so it gives up the bistable, plateau-like behaviour that the gates-inside model has. It is
+    not built yet.
+  \end{itemize}
+  Each is trained by backpropagation first, then EP on the one that recovers most of the
+  gated network's accuracy.
 \end{itemize}
 
 \section{The model}
@@ -1016,7 +1036,8 @@ phase (the global minimum of each tree) and a solver that reaches it.
   if it is affordable, the 20-seed comparison of the gated-energy model trained by
   backpropagation and by EP, with the exact pass against the current free phase, reporting
   the unconverged fraction, accuracy and time per epoch. If the grid step dominates, the
-  $O(K)$ lower envelope replaces the brute-force minimum.
+  $O(K)$ lower envelope can replace the brute-force minimum, though it is sequential and on a
+  GPU may not beat the batched $O(K^2)$ minimum at $K=64$.
 \end{enumerate}
 What stays open:
 \begin{itemize}
@@ -1537,7 +1558,8 @@ step.
   not learn the task, though its strongest channels started with soft knees
   (Section~\ref{sec:pcc-membrane}); a rerun with $g_c\gg a$ needs $m$ scaled up with it
   (about 150 at $g_c=100$ on PCC, for $m\theta\approx10$). Proposal B (Section~\ref{sec:gates})
-  remains untried.
+  remains untried; whether to build it before the exact per-tree solver is weighed in
+  Section~\ref{sec:plan}.
   \item \textbf{Coupling strength.} Matched two-way and one-way models have the same average
   effective coupling, so their comparison is at equal strength. The control that gives a
   one-way model the same (larger) raw couplings (\code{axial\_coupling\_init:
