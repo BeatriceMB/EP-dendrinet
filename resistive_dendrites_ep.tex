@@ -102,8 +102,8 @@ next.
   membrane channels $-0.07$ [$-0.34$, $+0.24$], 10 seeds; Section~\ref{sec:context}). With the paper's gates kept outside the energy, EP's
   approximation for the passive tree trains 0.91 points below backpropagation and keeps only
   about a third of a point of what the gates add (Section~\ref{sec:cifar-ep-approx}): on this
-  task, exactness matters. On PCC, where the task depends on the gates, the approximation
-  learns no more than a passive tree (38.7\% against 96.4\%, Section~\ref{sec:pcc-gates}).
+  task, exactness matters. On PCC, where the task depends on the gates, a check confirms that
+  the approximation learns only what a passive tree can (Section~\ref{sec:pcc-gates}).
   \emph{Answered for passive dendrites; inexact EP falls short.}
   \item \textbf{Does the task need active dendrites?} On CIFAR-10 barely: the dendritic gates
   add 1.03 points over the soma gate alone (Section~\ref{sec:cifar-passive}). On PCC they are
@@ -156,7 +156,7 @@ on a real task.
     Dendritic model & Backprop & EP & Backprop & EP & Backprop & EP \\
     \midrule
     One-way, gates (paper) & 51.61 & -- & 94.6 & -- & 75.30 & -- \\
-    Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & 38.7$^{*}$ (approx.) & 75.90 & not run \\
+    Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & check$^{*}$ & 75.90 & not run \\
     Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & 73.58 & 73.46 \\
     Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & 73.60$^{\ddagger}$ & 73.54$^{\ddagger}$ \\
     Proposal B (regenerative) & not built & & not built & & next & \\
@@ -168,8 +168,8 @@ on a real task.
   model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
   energy); not a test: stopped at epoch 150--200, since with the paper's gate EP's update is
   not the gradient (Section~\ref{sec:pcc-genergy}); running: still training; next: candidates now that stage 1 has shown that the
-  dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$From the matched start
-  (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$ (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
+  dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$Approximate EP, which assigns credit as a passive tree would, reaches the soma-gate
+  model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$ (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
   first are two-way.}
   \label{tab:grid}
 \end{table}
@@ -440,7 +440,7 @@ Three forms keep EP exact:
     Dendritic nonlinearity & EP exact & One minimum & Status (CIFAR-10) & Status (PCC) \\
     \midrule
     None (soma gate only) & yes & yes & 50.58\%; EP 50.36\% & 36.7\%; EP 37.9\% \\
-    Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% & 94.7\%; approx.\ EP 38.7\% \\
+    Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% & 94.7\%; approx.\ EP at the passive tree's level \\
     Gates inside the energy & yes & only while $\kappa<1$ & multistable after training & $\kappa\approx18$ at start; 84.3\% (5 seeds) \\
     A, rectifying channel & yes & always & 50.01\% (3 seeds) & 39--50\% (24 settings) \\
     B, regenerative channel & yes & if $\gamma m/2<L{+}E{+}I$ & not tried & not tried \\
@@ -1211,40 +1211,32 @@ training.
 \section{Permuted covariance classification: a task that needs dendritic gates}
 \label{sec:pcc}
 
-\paragraph{Why this task.} Clean CIFAR-10 barely needs the dendritic gates (1.03 points,
+\paragraph{Task.} Clean CIFAR-10 barely needs the dendritic gates (1.03 points,
 Section~\ref{sec:cifar-passive}). The lab's permuted covariance classification (PCC) task
-(Jones et al., arXiv:2607.24503) was built so that it does: each of 4 classes is a permutation
+(Jones et al., arXiv:2607.24503) was built so that it does. Each of 4 classes is a permutation
 of one block-correlated covariance over 200 input channels (blocks of 10, $r=0.9$ within a
 block, $0.3$ between), drawn through a Gaussian copula so that every channel is uniform on
-$(0,1)$ in every class. No single channel carries class information; LDA reaches about 35\%,
-QDA 100\%. In the paper a 7-compartment DendriNet (4 neurons, binary trees of depth 2) solves
-it only when shunting, the dendritic nonlinearity and structural plasticity (DeepST) are all
-active.
+$(0,1)$ in every class. No single channel carries class information: LDA reaches about 35\%,
+QDA 100\%. In the paper a DendriNet of 4 neurons with binary trees of depth 2 solves it only
+when shunting, the dendritic nonlinearity and structural plasticity (DeepST) are all active.
 
-\paragraph{Protocol (the paper's).} The 4 soma outputs are the class scores, with no learned
-scale; loss cross-entropy; Adam (synapses 0.1, couplings and gates 0.001), clipping at 5,
-batch 256, at most 3\,000 epochs with patience 200 on the validation loss; 8\,000/1\,000/1\,000
-samples; 40 seeds, each with its own data. The test accuracy of the best-validation
-checkpoint is reported. Every compartment receives 20 E and 20 I contacts (density 0.1);
-DeepST prunes and regrows contacts across the whole tree under a fixed budget. The dendritic
-nonlinearity is the paper's Poirazi gate,
+\paragraph{Protocol (the paper's).} The class scores are the 4 soma outputs, with no learned
+scale; cross-entropy loss; Adam (synapses 0.1, couplings and gates 0.001), clipping at 5, batch
+256; at most 3\,000 epochs with patience 200 on the validation loss; 8\,000/1\,000/1\,000
+samples; 40 seeds, each with its own data; test accuracy of the best-validation checkpoint.
+Every compartment receives 20 E and 20 I contacts (density 0.1), which DeepST prunes and regrows
+across the whole tree under a fixed budget. Because the scores lie in $[0,1]$, the loss lies
+between $\log(1+3/e)\approx0.744$ and $\log 4\approx1.386$ (chance), so models are compared by
+accuracy. The dendritic nonlinearity is the paper's Poirazi gate,
 \[
   r(V)=\begin{cases}V, & V\le b,\\ b+(1-b)\tanh\!\big(m\,(V-b)/(1-b)\big), & V>b,\end{cases}
   \qquad m=4,\; b=0.25 \text{ (fixed)},
 \]
-which differs from the parametric tanh of the other sections: its slope $r'$ is 1 below the
-threshold, jumps to 4 at it and falls to near 0 once the gate saturates (above $V\approx0.6$).
-In the paper's analysis this is how the network computes: for non-preferred classes,
-excitation and inhibition are correlated and the distal voltage stays in the linear range;
-for the preferred class part of it crosses into the amplifying range.
+whose slope is 1 below the threshold, 4 just above it and near 0 once the gate saturates
+($V\gtrsim0.6$). In the paper's analysis the distal voltage crosses into the amplifying range
+only for a neuron's preferred class.
 
-\paragraph{Reading the losses.} Because the class scores are soma outputs in $[0,1]$, the
-cross-entropy lies between $\log(1+3/e)\approx0.744$ (correct soma at 1, the others at 0) and
-$\log 4\approx1.386$ (chance). A loss of 1.03 corresponds to 95\% accuracy and 1.15 to about
-78\%, so models below are compared by accuracy.
-
-\paragraph{Every variation tried.} Table~\ref{tab:pcc-all} lists the models trained on PCC
-and what each showed; the subsections below give the details.
+Table~\ref{tab:pcc-all} summarises the models trained on PCC.
 
 \begin{table}[t]
   \centering
@@ -1253,24 +1245,23 @@ and what each showed; the subsections below give the details.
     \toprule
     & Model & Training & Test acc.\ (\%) & What it showed \\
     \midrule
-    1 & Paper's model on the paper's code (one-way, gates outside) & backprop. & 89.6, then 95.1 & Reproduces the paper (about 95\%) once regrown contacts start at weight 1.102 (\S\ref{sec:pcc-repro}) \\
-    2 & Paper's model on \code{develop} & backprop. & 94.6 & The baseline for every row below; 0.5 points below the paper's code \\
-    3 & Two-way (resistive) coupling, gates outside, default start & backprop. & 94.7 & Two-way coupling alone changes nothing ($+0.08$; \S\ref{sec:pcc-coupling}) \\
+    1 & Paper's model on the paper's code (one-way, gates outside) & backprop. & 89.6, then 95.1 & Reproduces the paper once regrown contacts start at weight 1.102 (\S\ref{sec:pcc-repro}) \\
+    2 & Paper's model on \code{develop} & backprop. & 94.6 & Baseline for the rows below \\
+    3 & Two-way coupling, default start & backprop. & 94.7 & No change ($+0.08$; \S\ref{sec:pcc-coupling}) \\
     4 & Two-way, matched start & backprop. & 96.4 & $+1.80$ points over one-way \ldots \\
-    5 & One-way with the matched start's couplings (control) & backprop. & 96.6 & \ldots{} and this gains as much ($+1.96$): the gain is coupling strength, not two-way coupling \\
-    6 & Two-way matched, gates outside & approx.\ EP & 38.7 & No more than a passive tree: without an energy, the EP signal omits the gate slopes (\S\ref{sec:pcc-gates}) \\
-    7 & Two-way, soma gate only (passive dendrites) & backprop. & 36.7 & The dendritic gates are the computation: about 58 points \\
-    8 & Two-way, soma gate only & exact EP & 37.9 & EP is exact (matches backpropagation to $4\times10^{-6}$), but this model cannot do the task \\
-    9 & Membrane channels (Proposal A), soma gate kept & backprop. & 44.9 (1 seed); 39--50 (24 settings, 3 seeds) & Does not learn PCC at any setting tried; training switches most channels off (\S\ref{sec:pcc-membrane}) \\
-    10 & Gates inside the energy, two-way & backprop. & 84.3 (5 seeds; 77.4--87.2) & Learns PCC, 10 points below the paper's model. EP equals backpropagation on settled samples, but 12.5--22.7\% of samples sit on the gate's crease and settle nowhere (\S\ref{sec:pcc-genergy}) \\
-    11 & Gates inside the energy, two-way & EP & 24--32 at epoch $\sim$150 (4 seeds) & Not a test of EP: 14--27\% of samples already on the crease, EP's update off by 34--52\%; exact on the rest \\
-    12 & Gates inside the energy, smoothed gate & backprop. & running (5 seeds) & No crease: 0.4--1.2\% unsettled, EP equals backpropagation on the rest \\
+    5 & One-way with the matched start's couplings (control) & backprop. & 96.6 & \ldots{} and the control gains as much ($+1.96$): the gain comes from stronger coupling \\
+    6 & Soma gate only (passive dendrites) & backprop. & 36.7 & The dendritic gates carry the task (\S\ref{sec:pcc-gates}) \\
+    7 & Membrane channels (Proposal A) & backprop. & 39--50 (24 settings, 3 seeds) & Does not learn PCC at any setting tried; training switches most channels off (\S\ref{sec:pcc-membrane}) \\
+    8 & Gates inside the energy & backprop. & 84.3 (5 seeds) & Learns PCC, 10 points below row 3; 12.5--22.7\% of samples end on the gate's crease (\S\ref{sec:pcc-genergy}) \\
+    9 & Gates inside the energy & EP & stopped at epoch 150--200 & Not a test of EP: 14--27\% of samples on the crease, where no update is defined \\
+    10 & Gates inside the energy, smoothed gate & backprop. & running (5 seeds) & No crease; EP equals backpropagation on settled samples \\
     \bottomrule
   \end{tabularx}
-  \caption{Every variation trained on PCC. Test accuracy of the best-validation checkpoint,
-  mean over 40 seeds unless stated; chance is 25\%. All rows use the paper's Poirazi gate at
-  the soma; rows 3--12 are two-way unless stated. Not tried: Proposal B (regenerative channel)
-  and Proposal C (nonlinear axial resistor).}
+  \caption{Models trained on PCC. Test accuracy of the best-validation checkpoint, mean over 40
+  seeds unless stated; chance is 25\%. Every model keeps the Poirazi gate at the soma; rows 3--4
+  and 6--10 are two-way. Two checks of EP are described in Section~\ref{sec:pcc-gates} and not
+  listed. Not tried: Proposal B (regenerative channel) and Proposal C (nonlinear axial
+  resistor).}
   \label{tab:pcc-all}
 \end{table}
 
@@ -1278,16 +1269,15 @@ and what each showed; the subsections below give the details.
 \label{sec:pcc-repro}
 
 On the paper's code (Ilenna Jones's branch \code{iss335\_integrate\_deepst\_MR}, 40 seeds) the
-first reproduction reached 0.896 and underfit. The paper's accuracy returns when regrown
-contacts start strong: 0.951 [0.949, 0.954], against about 0.95 in the paper (its Fig.~2C).
-The branch's commit \code{b73ab1e} (9 April 2026) changed regrown weights from $1.102$
-($\mathrm{softplus}$ applied twice to the configured 0.01) to 0.01, so the paper's runs most
-likely used the earlier behaviour. Ported to the library's \code{develop} (the PCC dataset,
-DeepST pooled over the whole tree and the regrowth weight as opt-in options), the same model
-reaches 0.946 [0.943, 0.949], 0.49 points [0.09, 0.91] below the paper's code on the same seeds;
-the port updates rewiring after the optimizer step, clears the optimizer state of rewired
-contacts and draws rewiring noise from the topology seed. All results below are on
-\code{develop}.
+first reproduction reached 89.6\% and underfit. That branch's commit \code{b73ab1e} (9 April
+2026) changed the starting weight of regrown contacts from $1.102$ ($\mathrm{softplus}$ applied
+twice to the configured 0.01) to 0.01; restoring 1.102 gives 95.1\% [94.9, 95.4], as in the
+paper (about 95\%, its Fig.~2C), so the paper's runs most likely predate the change. Ported to
+the library's \code{develop} (the dataset, DeepST pooled over the whole tree and the regrowth
+weight as opt-in options), the same model reaches 94.6\% [94.3, 94.9], 0.49 points [0.09, 0.91]
+below the paper's code on the same seeds. The port differs in three details: it updates
+rewiring after the optimizer step, clears the optimizer state of rewired contacts and draws
+rewiring noise from the topology seed. All results below are on \code{develop}.
 
 \subsection{Two-way coupling and coupling strength}
 \label{sec:pcc-coupling}
@@ -1307,189 +1297,134 @@ One-way, matched couplings (control) & 96.6 [96.4, 96.8] & $+1.96$ [$+1.61$, $+2
 \end{center}
 
 Two-way coupling from the default start changes nothing. The matched start
-(Section~\ref{sec:twoway}) gains 1.8 points, but it raises the couplings as well as making them
-two-way. The control (\code{axial\_coupling\_init: matched\_strength}) gives a one-way tree the
-couplings that the matched start gives the two-way tree, with the same weights and
-calibration batches. It gains as much: control minus matched two-way $+0.16$ points [$-0.18$,
-$+0.52$], better on 19 of 40 seeds. On PCC the gain is coupling strength, not two-way
-coupling. This is the control that Appendix~\ref{app:coupling} lacked for the synthetic task.
+(Section~\ref{sec:twoway}) gains 1.8 points, but it both makes the coupling two-way and raises
+the couplings. The control (\code{axial\_coupling\_init: matched\_strength}) gives a one-way
+tree the couplings that the matched start gives the two-way tree, with the same weights and
+calibration batches, and gains as much: control minus matched two-way $+0.16$ points [$-0.18$,
+$+0.52$], better on 19 of 40 seeds. On PCC the gain comes from the stronger starting couplings,
+not from two-way coupling. This is the control that Appendix~\ref{app:coupling} lacked for the
+synthetic task.
 
-\subsection{The dendritic gates, and EP without them}
+\subsection{Which models can test EP on this task}
 \label{sec:pcc-gates}
 
-\begin{center}
-\small
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Model (40 seeds; two-way) & Test acc.\ (\%) & Paired diff.\ from one-way (points) \\
-\midrule
-Gates, matched start, approx.\ EP & 38.7 [34.1, 43.6] & $-55.95$ [$-60.58$, $-51.04$], 0/40 \\
-Soma gate only, backpropagation & 36.7 [33.3, 40.3] & $-57.91$ [$-61.31$, $-54.32$], 0/40 \\
-Soma gate only, exact EP & 37.9 [34.5, 41.3] & $-56.77$ [$-60.17$, $-53.24$], 0/40 \\
-\bottomrule
-\end{tabular}
-\end{center}
+With passive dendrites and only the soma's gate, backpropagation reaches 36.7\% [33.3, 40.3],
+58 points below the gated network: on PCC the dendritic nonlinearity carries the computation,
+as in the paper's ablations. A test of EP on this task therefore needs a model in which EP is
+exact \emph{and} the dendrites stay nonlinear.
 
-\begin{itemize}
-  \item \textbf{The dendritic gates are the task.} Passive dendrites with only the soma's gate
-  reach 36.7\%, chance being 25\%: the gates are worth about 58 points here, against 1 on
-  CIFAR-10. This agrees with the paper's ablations.
-  \item \textbf{Exact EP is exact, on a model that cannot do the task.} On the soma-gate model EP
-  matches the backpropagation gradient to $4\times10^{-6}$ at initialisation ($\beta=0.001$,
-  nudged phases in float64) and trains as well: $+1.14$ points [$-0.75$, $+3.30$], better on 23
-  of 40 seeds.
-  \item \textbf{Approximate EP learns no more than a passive tree.} On the gated network
-  (matched start) it trains 57.75 points [52.92, 62.40] below backpropagation on the same
-  model, 0 of 40 seeds better, ending near the soma-gate model. At initialisation its synapse
-  updates only partly agree with backpropagation's (cosine 0.29--0.81 by level) and its coupling
-  updates point against it (cosine $-0.98$ and $-0.94$). The gates are fixed here, so the
-  gate update of Appendix~\ref{app:approx-ep} plays no part.
-\end{itemize}
+EP's estimate equals the gradient only when the network settles by minimising an energy. EP
+reads the gradient from how the settled state moves when the output is nudged. Write the
+steady state as $F(V,\theta)=0$ and $J=\partial F/\partial V$. The gradient
+$dL/d\theta=-\nabla_VL^{\top}J^{-1}\partial_\theta F$ propagates the error with $J^{-\top}$,
+whereas the nudge moves the state by $-\beta J^{-1}\nabla_VL$, which propagates it with
+$J^{-1}$. The two agree when $J$ is symmetric, that is when $F=\nabla_V\mathcal E$ for an energy
+$\mathcal E$. With the gates outside the energy, as in the paper's model, there is none; the
+approximate rule (Appendix~\ref{app:approx-ep}) nudges the passive tree, so its update leaves
+out the gate slopes $r'$ between each compartment and the soma and assigns credit as a passive
+tree would. Two checks on PCC (40 seeds) agree with this. On the soma-gate model, where the
+energy is exact, EP matches the backpropagation gradient to $4\times10^{-6}$ at initialisation
+($\beta=0.001$, nudged phases in float64) and trains as backpropagation does (37.9\%; $+1.14$
+points [$-0.75$, $+3.30$]). On the gated network, approximate EP reaches the soma-gate model's
+level (38.7\%), as expected of a rule that propagates credit through a passive tree.
 
-\paragraph{Why the approximation fails on this task.} EP reads the gradient from how the
-settled state moves when the output is nudged. Write the steady state as $F(V,\theta)=0$
-and $J=\partial F/\partial V$. The gradient is $dL/d\theta=-\nabla_VL^{\top}J^{-1}\partial_\theta
-F$, which propagates the error with $J^{-\top}$; the nudge moves the state by
-$-\beta J^{-1}\nabla_VL$, which propagates it with $J^{-1}$. The two agree only when $J$ is
-symmetric, that is when $F=\nabla_V\mathcal E$ for some energy. With the gates outside the
-energy there is none: the soma's sensitivity to a compartment carries the slope
-$r'(\tilde V)$ of every gate between them, but the approximate rule
-(Appendix~\ref{app:approx-ep}) nudges the passive tree, whose response is symmetric and
-carries none of these slopes. So each compartment's error is backpropagation's divided by
-the product of the slopes $r'$ between it and the soma.
-With the Poirazi gate those slopes are 1, 4 or near 0 depending on the sample. Saturated
-branches, which backpropagation ignores, get full credit; branches at the steep part of the
-gate, where co-active inputs cross the threshold, get up to 4 times less per level. Each
-sample keeps the sign of its update, but the batch update is the gradient a passive tree would
-assign, evaluated at the gated tree's voltages, and a passive tree cannot do PCC. On CIFAR-10,
-where the slopes vary less across samples, the same rule kept the direction of the synapse
-updates (cosine 1.000, Table~\ref{tab:approx-init}) and lost 0.91 points. The coupling updates
-are probably reversed because the gradient involves the gated output, $u_k-\tilde V_p$, while
-the rule uses the passive drop $V_k-V_p$; above the threshold $r(V)>V$, so the two can
-differ in sign. This has not been checked term by term.
-
-So, on PCC, approximate EP's result says nothing about EP on a gated tree: by construction it
-cannot learn more than a passive tree does. Testing EP on gated trees needs a model whose
-gates are inside an energy.
+The dendritic nonlinearity must therefore be part of the energy. Two placements were tested: as
+a current through the compartment's membrane (Proposal A, Section~\ref{sec:pcc-membrane}),
+which keeps the energy convex, and as the paper's gate inside the axial coupling term
+(Section~\ref{sec:pcc-genergy}), which keeps the gate but not convexity.
 
 \subsection{Membrane channels}
 \label{sec:pcc-membrane}
 
-Proposal A (Section~\ref{sec:gates}) keeps EP exact and the energy convex. Section~\ref{sec:plan}
-planned to rerun it with a channel much stronger than the leak if the dendritic gates
-mattered. On PCC the compartments' own conductance is $a\approx15$ (5th--95th percentile
-7--25 at initialisation) and the couplings $g=16.65$. The sweep: starting conductance
-$g_c\in\{3,10,30,100\}$ (up to about $7a$) $\times$ slope $m\in\{3,10,30\}$, thresholds
-calibrated on training batches, channels learned (learning rate 0.001) or held at their
-starting values (\code{param\_groups.membrane\_channel\_lr: 0}), 3 seeds each, 72 runs.
+Proposal A (Section~\ref{sec:gates}) puts the nonlinearity in a rectifying membrane channel; EP
+stays exact and the energy convex. On PCC the compartments' own conductance is $a\approx15$
+(5th--95th percentile 7--25 at initialisation) and the couplings $g=16.65$. Sweep: starting
+channel conductance $g_c\in\{3,10,30,100\}$ (up to about $7a$) $\times$ slope
+$m\in\{3,10,30\}$, thresholds calibrated on training batches, channels learned (learning rate
+0.001) or held fixed (\code{param\_groups.membrane\_channel\_lr: 0}); 3 seeds each, 72 runs.
 \begin{itemize}
-  \item \textbf{No setting learns PCC.} Test accuracy is 39--50\% in all 24 settings, 45--56 points
-  below one-way on average and below it on every seed; training accuracy is as low (40--52\%), so the models
-  underfit. The best, $g_c=10$, $m=30$, reaches 49.5\% fixed and 48.8\% learned. Fixed and
-  learned channels do equally well.
+  \item \textbf{No setting learns PCC.} Test accuracy is 39--50\% in all 24 settings (best:
+  $g_c=10$, $m=30$, 49.5\% fixed and 48.8\% learned), and training accuracy is as low
+  (40--52\%). Fixed and learned channels do equally well.
   \item \textbf{The strongest channels started with soft knees.} Calibration lowers the
-  threshold as $g_c$ grows (Section~\ref{sec:cifar-passive}): from 0.34--0.40 at $g_c=3$ to
-  0.06--0.10 at $g_c=100$, so $m\theta$ is 0.3--2 at $g_c=100$, and above 7 only for $m=30$
-  with $g_c\le10$. The sweep therefore did not test a channel that is both strong and sharp
-  at the start, although the argument below holds for any convex channel.
-  \item \textbf{Training switches the channels off.} In every setting 94--100\% of the
-  thresholds of the tip compartments move below 0. Voltages lie in $[0,1]$, so these channels
-  never open and the compartments become passive. Next to the soma, channels that start at
-  $g_c=30$ or 100 become hard thresholds near $V=0.1$ (conductance 60--190, slope
-  460--18\,600); those that start at 3 or 10 are switched off too.
+  threshold as $g_c$ grows (0.34--0.40 at $g_c=3$, 0.06--0.10 at $g_c=100$), so $m\theta$
+  exceeds 7 only for $m=30$ with $g_c\le10$. A channel both strong and sharp at the start was
+  not tested.
+  \item \textbf{Training switches the channels off.} In every setting 94--100\% of the tip
+  thresholds move below 0; voltages lie in $[0,1]$, so these channels never open and the tips
+  become passive. Next to the soma, channels starting at $g_c=30$ or 100 become hard thresholds
+  near $V=0.1$.
 \end{itemize}
-A rectifying channel only lowers a compartment's gain ($dV/dI=1/(a+I_c')\le1/a$), whereas the
-Poirazi gate amplifies by up to 4 above its threshold. If PCC needs that amplification, no
-convex channel can provide it however it is tuned, which would explain why neither the
-starting values nor freezing them made a difference. This is untested; a direct test is the
-one-way gated model with the gate's slope above threshold set to 1, 1.5, 2, 3 and 4.
+A possible reason, untested: a rectifying channel can only lower a compartment's gain
+($dV/dI=1/(a+I_c')\le1/a$), whereas the Poirazi gate amplifies by up to 4 above its threshold.
+If PCC needs that amplification, no convex channel provides it. A direct test is the one-way
+gated model with the gate's slope above threshold set to 1, 1.5, 2, 3 and 4.
 
 \subsection{Gates inside the energy}
 \label{sec:pcc-genergy}
 
-\paragraph{Convexity.} For the Poirazi gate $\max|r''|=0.770\,m^2/(1-b)\approx16.4$, against
-$0.385\,m^2$ for the parametric tanh of Section~\ref{sec:cifar-multistable}. With $g=16.65$ and
-$a\approx15$, $\kappa=g\max|r''|/a\approx18$ at initialisation: unlike the CIFAR-10 model,
-which became non-convex as training steepened its gates, this one is non-convex from the
-start, and its gates are fixed.
+\paragraph{Convexity.} For the Poirazi gate $\max|r''|=0.770\,m^2/(1-b)\approx16.4$. With
+$g=16.65$ and $a\approx15$, $\kappa=g\max|r''|/a\approx18$ at initialisation: unlike the
+CIFAR-10 model, which became non-convex as training steepened its gates
+(Section~\ref{sec:cifar-multistable}), this energy is non-convex from the start.
 
-\paragraph{The gate's corner becomes a crease in the energy.} The Poirazi gate turns from its
-linear part to its tanh part with a corner at the threshold $b$: its value is continuous there
-but its slope jumps from 1 to 4. With the gates outside the energy the corner is harmless: each
-branch's output is computed once from its input, and backpropagation uses the slope on one
-side. Inside the energy the gate enters the coupling term
+\paragraph{Backpropagation.} Paper's gate, default start, 5 seeds: 85.4, 85.2, 86.2, 87.2 and
+77.4\% (mean 84.3\%), about 10 points below the gated two-way network (94.7\%). Four seeds
+stopped early (epochs 2\,043--2\,943); seed 1 reached the 3\,000-epoch cap still improving,
+whereas the gated network reaches its final loss by epoch 200. The cause of the gap is not
+known. Candidates: the model computes differently (the parent pulls each child's voltage
+through the gate's slope, so branches no longer integrate independently); the gate's $m$ and
+$b$, the learning rates and the initialisation were chosen for the paper's model; and many
+samples end on the crease described next.
+
+\paragraph{The gate's corner is a crease in the energy.} The gate's slope jumps from 1 to 4 at
+$b$. Outside the energy this is harmless: each branch's output is computed once, and
+backpropagation uses the slope on one side. Inside the energy the gate enters the coupling term
 $\tfrac12 g_k\big(V_{p(k)}-r(V_k)\big)^2$, whose derivative with respect to $V_k$ contains
-$r'(V_k)$. The energy's gradient therefore jumps at $V_k=b$: the energy has a crease there, as
-$|x|$ has at 0. A minimum can lie on the crease, where the energy falls on one side and rises on
-the other but its gradient vanishes nowhere. Newton's method, backpropagation's implicit
-gradient and EP's estimate all look for a point where the gradient vanishes, so for such a
-sample the relaxation does not settle and neither training rule's update is defined.
+$r'(V_k)$, so the energy's gradient jumps at $V_k=b$: the energy has a crease there, as $|x|$
+has at 0. A minimum can lie on the crease, where the gradient vanishes nowhere. Newton's
+method, backpropagation's implicit gradient and EP's estimate all look for a point of zero
+gradient, so for such a sample the relaxation does not settle and neither rule's update is
+defined. This is a property of the model with this gate, not an implementation error.
 
 \paragraph{Training drives samples onto the crease.} At initialisation 0--0.4\% of a batch of
-256 training samples fail to settle within the 50-step Newton cap. In the five trained
-backpropagation models 12.5--22.7\% do, and every one of them has a compartment within
-$10^{-6}$ of the threshold (98--100\% of the unsettled samples, against 0--0.5\% of the settled
-ones). Allowing 500 Newton steps instead of 50 settles none of them. After training, nearly every
-sample has some compartment within 0.01 of the threshold; the paper's mechanism, which separates
-classes where distal voltages cross it, makes that plausible. Why the minima lock exactly onto
-the threshold has not been worked out.
+256 training samples fail to settle within 50 Newton steps; in the five trained models
+12.5--22.7\% do, and 98--100\% of these have a compartment within $10^{-6}$ of $b$ (against
+0--0.5\% of the settled samples). 500 Newton steps settle none of them. The paper's mechanism,
+which separates classes where distal voltages cross the threshold, makes voltages near $b$
+plausible; why minima lock exactly onto it has not been worked out.
 
 \paragraph{EP is exact wherever the network settles.} On each trained checkpoint (which
-reproduces its run's test accuracy exactly), the backpropagation gradient and EP's update
-($\beta=0.001$, nudged phases in float64) were computed on the same 256 training samples in
-float64 and compared parameter by parameter. With all samples, EP's update differs from the
-gradient by 11--41\% (median relative error per seed; worst cosine 0.72). With the unsettled
-samples left out, the two agree to between $10^{-6}$ and 1\% (cosine at least 0.9999) on all five
-models. Neither a smaller nudge ($\beta=10^{-4}$) nor 500 Newton steps changes the full-batch
-error. The disagreement comes entirely from the samples on the crease, where neither update is a
-gradient; the backpropagation runs train with the same undefined contributions.
+reproduces its run's test accuracy), the backpropagation gradient and EP's update
+($\beta=0.001$, float64) were compared on the same 256 training samples. Without the unsettled
+samples they agree to between $10^{-6}$ and 1\% (median relative error per model; cosine
+$\ge0.9999$) on all five models. With them, EP differs by 11--41\% (worst cosine 0.72), whether
+$\beta=10^{-4}$ or 500 Newton steps are used. The disagreement comes entirely from the samples
+on the crease, whose contributions are undefined for both rules; the backpropagation runs also
+train on them.
+
+\paragraph{EP with the paper's gate (stopped).} The same model and seeds were trained by EP
+(centred nudge $\beta=0.001$, nudged phases in float64) and stopped at epoch 200 (seeds 0--3)
+and 150 (seed 4), because their checkpoints show that they do not test EP. On the best
+checkpoints (seeds 0--3, epochs about 100--150, test accuracy 24--32\%), 14--27\% of samples
+already lie on the crease, as many as the backpropagation models after 2\,000--3\,000 epochs;
+every training batch holds 35--69 of 256; and EP's update differs from the gradient by
+34--52\% (median over batches), while on each batch's settled samples it matches (worst cosine
+0.989). Why EP fills the crease so much faster than backpropagation is not known
+(backpropagation's early checkpoints were not kept).
 
 \paragraph{A smoothed gate.} \code{reactivation.transition\_smoothing} (opt-in, default 0)
 replaces the corner by a logistic blend of width $w$,
-$r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$, with $T$ the tanh branch: the gate follows the
-linear part below $b$ and the tanh part above it, and turns from one to the other over a width of
-about $w$ instead of at a corner. At $w=0.02$ it stays within 0.017 of the paper's gate and is
-monotone. The energy is then smooth everywhere, so every minimum is a point where the gradient
-vanishes. On three smoothed-gate backpropagation runs (seeds 2--4, checkpoints at epochs
-1\,250--1\,600) no sample lies on the threshold, 0.4--1.2\% are unsettled, and on the settled
-samples EP's update equals the gradient (median relative error $2\times10^{-6}$ to
-$4\times10^{-5}$, cosine 1.0000). The few unsettled samples left can still spoil a batch's update:
-with them included EP is off by 72 and 88\% on two of the three models (median relative error;
-worst cosine $-0.62$), so the smoothed gate needs a second step, leaving unsettled samples out of
-each update. On the paper's one-way model the smoothed gate also raises accuracy, from 94.6 to
-95.5\% ($+0.84$ points [$+0.41$, $+1.26$], better on 30 of 40 seeds), for reasons not yet
-understood; on the gates-inside model its effect on accuracy is not known yet.
-
-\paragraph{Backpropagation.} Paper's gate, default start, 5 seeds, about 19\,s per epoch on an
-A100, about 100 times the gated two-way network's 0.2\,s. Test accuracy 85.4, 85.2, 86.2, 87.2
-and 77.4\% (seeds 0--4), mean 84.3\%. Seeds 0, 2 and 3 stopped early at epochs 2\,682--2\,943,
-seed 1 reached the 3\,000-epoch cap, and seed 4 stopped at epoch 2\,043, 9 points below the
-others. This is the first model with dendritic gates and an exact EP gradient (on settled
-samples) that learns PCC well above the passive tree. It learns far more slowly than the gated
-network, which reaches its final loss of about 1.03 by epoch 200, and it ends about 10 points
-below its 94.7\%. Why is not known. The model computes something different: the parent pulls
-each child's voltage through the gate's slope, so the branches no longer integrate
-independently. The gate's $m$ and $b$, the learning rates and the initialisation were chosen for
-the paper's model. Seed 1 was still improving at the cap. And, as training goes on, up to a fifth
-of each batch sits on the crease and contributes no gradient, which may slow learning (untested).
-
-\paragraph{EP with the paper's gate (stopped).} The same model and seeds, trained by EP
-(centred nudge $\beta=0.001$, nudged phases in float64), under the same 3\,000-epoch cap and early
-stopping. An epoch takes about 205\,s, 11 times backpropagation's, so a 48-hour job would have
-reached about epoch 830. The runs were stopped at their last logged epochs, 200 (seeds 0--3)
-and 150 (seed 4), once their checkpoints showed that they do not test EP (below). With the paper's gate these runs compare two different errors on the samples that
-reach the crease, not EP with the gradient. Interim: at epochs 50, 100 and 150, EP's validation
-loss is above backpropagation's for the same seed in all 13 comparisons so far (1.29--1.35
-against 1.26--1.30), although few samples are unsettled this early (0--0.4\% at initialisation).
-The EP runs' own best checkpoints (seeds 0--3, at about epochs 100--150, test accuracy
-24--32\%) explain it: 14--27\% of their samples are already unsettled, as many as the
-backpropagation models had after 2\,000--3\,000 epochs; every one of the 31 training batches
-holds 35--69 of them; and EP's update is off by 34--52\% (median relative error over batches)
-while on the settled samples of each batch it matches the gradient (worst cosine 0.989). With
-the paper's gate EP's update is therefore not the gradient from early in training, and these
-runs do not test whether EP trains this model. Why EP fills the crease so much faster than
-backpropagation (whose early checkpoints were not kept) is not known; one possibility is that
-the crease samples' contributions themselves push more samples onto it.
+$r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$, with $T$ the tanh branch. At $w=0.02$ it
+stays within 0.017 of the paper's gate and is monotone. The energy is then smooth, so every
+minimum is a point of zero gradient and both rules' updates are defined. On three
+smoothed-gate backpropagation runs (seeds 2--4, epochs 1\,250--1\,600) no sample lies on the
+threshold, 0.4--1.2\% are unsettled, and on the settled samples EP's update equals the gradient
+(median relative error $2\times10^{-6}$ to $4\times10^{-5}$). The few unsettled samples can
+still spoil a batch's update (EP off by 72 and 88\% on two of the three models when they are
+included), so they must also be left out of each update. On the paper's one-way model the
+smoothed gate raises accuracy from 94.6 to 95.5\% ($+0.84$ points [$+0.41$, $+1.26$], 30 of 40
+seeds), for reasons not yet understood; its effect on the gates-inside model is not known yet.
 
 \paragraph{Next.} The smoothed gate together with leaving unsettled samples out of each update,
 trained by backpropagation and by EP on 2--3 seeds at the same epoch budget, checking during
