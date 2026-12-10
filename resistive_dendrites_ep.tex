@@ -21,18 +21,18 @@
 \begin{center}
 \fbox{\parbox{0.92\linewidth}{\small
 \textbf{In short.} DendriNet's dendrites are one-way: a branch drives its parent, but the
-parent never acts back on the branch. Real passive dendrites are resistors, so current flows
-both ways. I added this two-way (resistive) coupling to DendriNet as an opt-in option that
-solves the passive circuit in a single exact pass (matching a direct solve to
-$\sim10^{-16}$). Although two-way coupling alters the computation by making effective
-connection strength depend on each branch's live conductance
-($g^{\mathrm{eff}}=gh/(g+h)$), it preserves accuracy across distinct regimes: on the
-DendriNet paper's primary CIFAR-10 network---where passive shunting and the soma gate do
-most of the work---it reaches the same 51.61\% as the one-way model over 20 seeds, and on
-the Permuted Covariance Classification (PCC) task---which relies on nonlinear dendritic
-integration to detect input correlations---it reaches 94.7\% against 94.6\% over 40 seeds.
-Crucially, making the coupling resistive turns each dendritic tree into an energy-based
-system, so it can be trained by equilibrium propagation (EP) instead of backpropagation.
+parent never acts back on the branch. In biological dendrites, however, axial coupling along
+the dendritic cable is passive and resistive, so current flows in both directions. I
+implemented exact two-way (resistive) coupling in DendriNet in a single pass via Hines--Rall
+series-conductance folding ($g_k^{\mathrm{eff}}=g_kh_k/(g_k+h_k)$;
+Section~\ref{sec:twoway}). This alters the computation by making effective connection
+strength depend on each branch's live conductance. Crucially, making the coupling resistive
+turns each dendritic tree into an energy-based system, so it can be trained by equilibrium
+propagation (EP) instead of backpropagation. To separate architectural effects from the
+learning rule, I first benchmark the resistive model under backpropagation across regimes
+that vary in their reliance on two-way coupling and active dendritic nonlinearities. I then
+replace backpropagation with EP, which reveals how DendriNet's active gates break exact
+energy minimization and motivates energy-compatible dendritic nonlinearities.
 \smallskip
 
 On the synthetic task, EP within a tree matches backpropagation; between neurons, EP across
@@ -48,7 +48,7 @@ training the network by EP's approximation for the passive tree instead loses mo
 point (0.91 below backpropagation).
 \smallskip
 
-On PCC the dendritic gates are the
+On the lab's Permuted Covariance Classification (PCC) task the dendritic gates are the
 computation: without them the network falls from 94.7\% to 36.7\% (Section~\ref{sec:pcc}).
 There approximate EP learns no more than a passive tree (38.7\%), rectifying membrane channels
 recover little of the gates' effect at any strength tried, and the model with the gates
@@ -246,9 +246,9 @@ $V_k=(h_k\tilde V_k+g_kV_{\mathrm{parent}})/(h_k+g_k)$, with $\tilde V_k$ the fo
 (default \code{one\_way}, which leaves existing models unchanged), for single trees and for
 the population networks behind the lab's MNIST and CIFAR-10 models. It reuses the library's
 sparse block operator, its fused shunting kernel and \code{efficient\_blocklinear}. Without
-gates the soma voltage matches a direct dense solve of the two-way circuit to
-$\sim\!10^{-16}$ at depths 1, 2 and 4. Its computational cost is in
-Section~\ref{sec:cost}.
+gates, this solves the passive circuit in a single exact pass with no iterative solver,
+matching a direct dense solve to $\sim\!10^{-16}$ at depths 1, 2 and 4, at 15--35\% GPU
+overhead (Section~\ref{sec:cost}).
 
 \paragraph{Matched start.} With the same couplings, two-way coupling is weaker than one-way
 coupling ($g^{\mathrm{eff}}<g$). The option \code{axial\_coupling\_init: matched} sets each
