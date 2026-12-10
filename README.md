@@ -21,7 +21,9 @@ branches, listed in the technical notes).
 
 - Synthetic benchmark (3): cluster sweep ~/runs/resistive_ablation_01 (9,424 runs,
   commit 3ba1133, torch 2.9.1), branch study/resistive-ep (commit c08b386);
-  studies/dendritic_depth/resistive_analyze.py summarises a run folder.
+  studies/dendritic_depth/resistive_analyze.py summarises a run folder. The two-way against
+  one-way students by teacher (3, In short) are its "res_bp vs std_bp" rows in
+  data/analysis_main_cluster2.txt (gates and optimisers pooled: 512 pairs per teacher kind).
 - Figure 2 (fig_teacher_student.pdf, Section 3.1): schematic of the teacher-student task, no data;
   `python scripts/fig_teacher_student.py`.
 - Table 3 (3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the stage-2 results of
