@@ -161,7 +161,8 @@ alone with the gated two-way network.
   models) completes the story.
   \item \textbf{If it falls well short}, dendritic nonlinearity matters. Then Proposal A is
   rerun with a channel much stronger than the leak ($g_c\gg a$; the CIFAR-10 pilot, and the
-  membrane arm of stage 1, start at $g_c=30$, comparable to $a$), Proposal B is built, and the gates-inside model gets the
+  membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and a knee sharpened to
+  match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}), Proposal B is built, and the gates-inside model gets the
   per-tree solver. All three are trained by backpropagation first, then EP on the one that
   recovers most of the gated network's accuracy.
 \end{itemize}
@@ -366,7 +367,8 @@ Three forms keep EP exact:
   \code{gate\_placement: membrane}, Section~\ref{sec:cifar-passive}): $I_i'\ge0$, so the
   energy is convex for any parameters. The local gain $dV/dI=1/(a_i+I_i')$ never exceeds the
   passive $1/a_i$; contrast comes from clamping inputs below threshold and releasing them
-  above it, which needs $g_c\gg a_i$.
+  above it, which needs $g_c\gg a_i$ and a knee sharp enough for the narrow band left below
+  the threshold (Section~\ref{sec:cifar-passive}).
   \item \textbf{B, regenerative} (inward, NMDA-like): $I_i=-\gamma_i r_i(V_i)$ integrates to
   $U_i=-\tfrac{\gamma_i}{2}\big(V_i+\tfrac{1}{m_i}\ln\cosh(m_i(V_i-b_i))\big)$, with
   $U_i''=-\tfrac{\gamma_i m_i}{2}\,\mathrm{sech}^2(m_i(V_i-b_i))$. It amplifies (gain above
@@ -1032,8 +1034,9 @@ carries a trainable rectifying current
 an open conductance $g_c$ below the threshold $\theta$ that shuts above it, with sharpness
 $m$. Its slope lies between 0 and $g_c$, so the energy is strictly convex for any parameters:
 one minimum, reached by the same Newton tree solve. The dendritic gates are removed; the
-soma's gate stays the output. Thresholds are calibrated before training so that each
-compartment's knee sits at its median drive. On CIFAR-10 (3 seeds) every sample converged in
+soma's gate stays the output. Thresholds are calibrated before training so that a
+compartment at its median drive (median $a$ and $c$, links ignored) sits exactly at its
+knee. On CIFAR-10 (3 seeds) every sample converged in
 about 6 Newton steps throughout training, at 9.8\,s per epoch. Accuracy was 50.01\% [49.33,
 50.45], 1.05 points [0.62, 1.58] below the gated two-way network on the same three seeds
 (paired; the gated network averages 51.05\% on seeds 0--2 and 51.61\% over all 20). The
@@ -1042,10 +1045,23 @@ at 30 and $m$ at 10, comparable to $a\approx16$--43 on this network). Training s
 channels off:
 in the seed-0 checkpoint most thresholds moved below 0, and only 16--26\% of compartments
 have a knee that the inputs cross. Since voltages lie in $[0,1]$, a channel with $\theta<0$
-is past its knee for every input and carries an almost constant current with almost no
-slope: it no longer shapes the response, and the model falls back to the soma-gate model.
-With $g_c$ comparable to $a$ the channel could not clamp the inputs below threshold strongly
-enough to be useful.
+is past its knee for every input and carries almost no current: it no longer shapes the
+response, and the model falls back to the soma-gate model. With $g_c$ comparable to $a$ the
+channel could not clamp the inputs below threshold strongly enough to be useful.
+
+\paragraph{What a stronger channel needs.} Away from the knee, $I_c\approx g_cV$ below it and
+$I_c\approx g_c\theta$ above it. A compartment with own conductance $a$ and drive $c$ (links
+ignored) therefore settles at
+\[
+  V\approx\frac{c}{a+g_c}\ \text{below the knee},\qquad
+  V\approx\theta+\frac{c-c_{\mathrm{med}}}{a}\ \text{above it},
+\]
+where the calibration puts the knee at $\theta\approx c_{\mathrm{med}}/(a+g_c)$, with
+$c_{\mathrm{med}}$ the median drive. Raising $g_c$ keeps the knee at the median drive and the
+slope above it at $1/a$, but squeezes every input below it into $[0,\theta]$, a band that
+shrinks as $1/(a+g_c)$. The knee is about $1/m$ wide, so it stays sharp only while
+$m\theta\gg1$: $m$ has to grow with $g_c$. The CIFAR-10 channels started at
+$\theta=0.25$, $m\theta=2.5$.
 
 \paragraph{The soma-gate control.} The membrane model keeps the soma's gate, so its control
 is the two-way network with passive dendrites and only the soma's gate (\code{membrane\_channel\_conductance: 0},
@@ -1311,6 +1327,11 @@ starting values (\code{param\_groups.membrane\_channel\_lr: 0}), 3 seeds each, 7
   below one-way on average and below it on every seed; training accuracy is as low (40--52\%), so the models
   underfit. The best, $g_c=10$, $m=30$, reaches 49.5\% fixed and 48.8\% learned. Fixed and
   learned channels do equally well.
+  \item \textbf{The strongest channels started with soft knees.} Calibration lowers the
+  threshold as $g_c$ grows (Section~\ref{sec:cifar-passive}): from 0.34--0.40 at $g_c=3$ to
+  0.06--0.10 at $g_c=100$, so $m\theta$ is 0.3--2 at $g_c=100$, and above 7 only for $m=30$
+  with $g_c\le10$. The sweep therefore did not test a channel that is both strong and sharp
+  at the start, although the argument below holds for any convex channel.
   \item \textbf{Training switches the channels off.} In every setting 94--100\% of the
   thresholds of the tip compartments move below 0. Voltages lie in $[0,1]$, so these channels
   never open and the compartments become passive. Next to the soma, channels that start at
@@ -1387,7 +1408,8 @@ soma-gate model and the two-way membrane model. The central comparison is soma g
 gated two-way: what the dendritic gates are worth on this task. The membrane arm uses the
 CIFAR-10 settings of Section~\ref{sec:cifar-passive}: $g_c$ starts at 30 and $m$ at 10, both
 trainable per compartment, with thresholds calibrated on the training stream. It therefore
-repeats the weak-channel test on this task; it is not the rerun with $g_c\gg a$ that
+repeats the weak-channel test on this task, with knees as soft as on CIFAR-10 ($m\theta=2$--3,
+and 0.3 at the tips of the first layer's inhibitory trees); it is not the rerun with $g_c\gg a$ that
 Section~\ref{sec:plan} reserves for the case where the dendritic gates matter (the
 conductance $a$ on this task has not been measured yet). Measured cost on an A100 (2
 epochs, seed 62000): 2.3--3.1\,s per epoch for one-way, 2.6 for two-way, 4.5 for the soma-gate
@@ -1435,7 +1457,9 @@ step.
   (Section~\ref{sec:pcc-genergy}). Proposal A was
   piloted on CIFAR-10 with $g_c=30$, comparable to $a_i$ (about 16--43), so its clamping was
   weak, and training moved most thresholds below 0. On PCC, A with $g_c$ up to about $7a$ does
-  not learn the task (Section~\ref{sec:pcc-membrane}); Proposal B (Section~\ref{sec:gates})
+  not learn the task, though its strongest channels started with soft knees
+  (Section~\ref{sec:pcc-membrane}); a rerun with $g_c\gg a$ needs $m$ scaled up with it
+  (about 150 at $g_c=100$ on PCC, for $m\theta\approx10$). Proposal B (Section~\ref{sec:gates})
   remains untried.
   \item \textbf{Coupling strength.} Matched two-way and one-way models have the same average
   effective coupling, so their comparison is at equal strength. The control that gives a

@@ -1,0 +1,38 @@
+# Membrane channels (Proposal A): calibrated thresholds theta and knee sharpness m*theta
+# PCC: theta = median per tree level, pooled over 3 seeds x 2 levels x fixed/learned starts (n=12).
+task g_c m theta_min theta_max mtheta_min mtheta_max
+PCC 3 3 0.362 0.404 1.09 1.21
+PCC 3 10 0.350 0.391 3.50 3.91
+PCC 3 30 0.344 0.386 10.31 11.59
+PCC 10 3 0.273 0.315 0.82 0.94
+PCC 10 10 0.253 0.296 2.53 2.96
+PCC 10 30 0.243 0.287 7.29 8.61
+PCC 30 3 0.176 0.205 0.53 0.62
+PCC 30 10 0.156 0.179 1.56 1.79
+PCC 30 30 0.142 0.164 4.27 4.91
+PCC 100 3 0.084 0.095 0.25 0.29
+PCC 100 10 0.074 0.083 0.74 0.83
+PCC 100 30 0.063 0.071 1.90 2.13
+CIFAR10 30 10 0.254 0.254 2.54 2.54
+contextEMNIST:L0.populations.e:level0 30 10 0.213 0.213 2.13 2.13
+contextEMNIST:L0.populations.e:level1 30 10 0.213 0.213 2.13 2.13
+contextEMNIST:L0.populations.i:level0 30 10 0.026 0.026 0.26 0.26
+contextEMNIST:L0.populations.i:level1 30 10 0.283 0.283 2.83 2.83
+contextEMNIST:L1.populations.e:level0 30 10 0.251 0.251 2.51 2.51
+contextEMNIST:L1.populations.e:level1 30 10 0.251 0.251 2.51 2.51
+contextEMNIST:L1.populations.i:level0 30 10 0.254 0.254 2.54 2.54
+contextEMNIST:L1.populations.i:level1 30 10 0.254 0.254 2.54 2.54
+# One-compartment check (a=15, median drive c=6.61 fitted to g_c=3, m=30): predicted vs measured theta
+g_c m theta_pred theta_measured_median
+3 3 0.385 0.384
+3 10 0.374 0.374
+3 30 0.370 0.370
+10 3 0.301 0.306
+10 10 0.281 0.285
+10 30 0.271 0.275
+30 3 0.194 0.196
+30 10 0.171 0.173
+30 30 0.157 0.159
+100 3 0.092 0.093
+100 10 0.080 0.081
+100 30 0.069 0.069

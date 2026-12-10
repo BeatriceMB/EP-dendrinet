@@ -66,5 +66,10 @@ branches, listed in the technical notes).
   iss335_integrate_deepst_MR at 2fea4c4).
 - Contextual EMNIST (6): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
   (stages 1 and 2); branch study/resistive-context.
+- Membrane-channel thresholds and knee sharpness m*theta (4.4, 5.4, 6, 7): calibrated
+  thresholds read from the membrane runs of cifar_primary_01, pcc_twoway_01 and
+  context_stage1_01, with a one-compartment check of the calibration;
+  `python scripts/membrane_knee_sharpness.py ~/runs > data/membrane_knee_sharpness.txt`
+  (numpy, scipy; seconds).
 - Appendix A (the matched start): ~/runs/resistive_coupling_01 (5,952 runs, commit 23f7f6b,
   torch 2.9.1); data/analysis_appendix_coupling.txt.
