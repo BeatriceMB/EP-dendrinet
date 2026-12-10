@@ -48,7 +48,8 @@ computation: without them the network falls from 94.7\% to 36.7\% (Section~\ref{
 There approximate EP learns no more than a passive tree (38.7\%), rectifying membrane channels
 recover little of the gates' effect at any strength tried, and the model with the gates
 inside the energy, on which EP is exact, learns the task by backpropagation (77--81\% halfway
-through training, still rising). EP on it is next. On PCC the matched start's gain over one-way
+through training, still rising). EP on it is next, on a smoothed gate: on the paper's gate it
+would take about two days per run. On PCC the matched start's gain over one-way
 comes from coupling strength: a one-way tree given the same couplings gains as much.
 Contextual EMNIST is running.
 \smallskip
@@ -151,7 +152,7 @@ on a real task.
     Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & running & running \\
     Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & running & running \\
     Proposal B (regenerative) & not built & & not built & & if needed & \\
-    Gates inside the energy & pilot & pilot & running (5)$^{\ddagger}$ & next & if needed & \\
+    Gates inside the energy & pilot & pilot & running (5)$^{\ddagger}$ & next$^{\S}$ & if needed & \\
     \bottomrule
   \end{tabular}}
   \caption{The experiment grid and its current state:
@@ -160,7 +161,7 @@ on a real task.
   energy); running: stage 1 (backpropagation) or stage 2 (EP); if needed: only if stage 1 shows
   that the dendritic gates matter; pilot: 10 epochs on one seed. $^{*}$From the matched start
   (backpropagation from it: 96.4). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$77--81
-  at about half of training (4 seeds read). Every model keeps the soma's gate; all but the
+  at about half of training (4 seeds read). $^{\S}$On a smoothed gate (Section~\ref{sec:pcc-genergy}). Every model keeps the soma's gate; all but the
   first are two-way.}
   \label{tab:grid}
 \end{table}
@@ -1656,10 +1657,22 @@ which became non-convex as training steepened its gates, this one is non-convex 
 start, and its gates are fixed. The hard gate also has a jump in slope at $b$, where Newton's
 curvature is undefined.
 
+\paragraph{EP runs on a smoothed gate, not on the paper's.} EP on the gates-inside model with
+the paper's (hard) gate is not run on PCC, because of its cost: backpropagation already takes
+about 19\,s per epoch on an A100, about 100 times the gated two-way network's 0.2\,s, and EP
+adds two
+nudged relaxations to every step, so a run of 3\,000 epochs would take about 50\,h, beyond a
+24-hour job. The slow part is the gate's corner: its slope jumps from 1 to 4 at $b$, where
+Newton stalls. EP therefore runs on a smoothed gate.
+
 \paragraph{A smoothed gate.} \code{reactivation.transition\_smoothing} (opt-in, default 0)
 replaces the switch at $b$ by a logistic blend of width $w$,
-$r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$ with $T$ the tanh branch; at $w=0.02$ it stays
-within 0.017 of the hard gate and is monotone. On a local 3-epoch run (seed 0, CPU, including
+$r_w(V)=V+\sigma\big((V-b)/w\big)\big(T(V)-V\big)$ with $T$ the tanh branch: the gate follows the
+linear branch below $b$ and the tanh branch above it, and turns from one to the other smoothly
+over a width of about $w$ instead of at a corner. What it costs is a slightly different model:
+at $w=0.02$ the gate stays within 0.017 of the hard one and is monotone, and on the paper's
+one-way model it leaves accuracy unchanged (15 of 40 seeds so far: $+0.25$ points [$-0.32$,
+$+0.82$], better on 9). What it does not change is the multistability (below). On a local 3-epoch run (seed 0, CPU, including
 start-up) it cuts the time from 136\,s to 40\,s (44\,s at $w=0.01$, 33\,s at $w=0.05$). Some
 samples still miss the 50-step cap: 2\% of a batch with the hard gate, 0.4\% at $w=0.02$. They
 converge after 60--243 steps, in float32 and float64 alike. The trace of one such sample
@@ -1677,12 +1690,12 @@ about 1.15 at 1\,500). This is the first model with dendritic gates and an exact
 that learns PCC well above the passive tree. It learns far more slowly than the gated network,
 which reaches its final loss of about 1.03 by epoch 200, and it is not yet near its 94.7\%.
 
-\paragraph{Next.} When the pilot ends: its final accuracy. Two runs are submitted: the
+\paragraph{Next.} When the pilot ends: its final accuracy. Two runs are under way: the
 one-way model with the smoothed gate (40 seeds; does $w=0.02$ keep the paper's accuracy?) and
-the gates-inside model with the smoothed gate (5 seeds, backpropagation). If the smoothed gate
-keeps the one-way accuracy, EP on the smoothed gates-inside model follows. EP needs two more
-relaxations per step, about three times backpropagation's time: about 40\,h for 3\,000 epochs
-with the hard gate, which does not fit a 24-hour job.
+the gates-inside model with the smoothed gate (5 seeds, backpropagation). If both hold, EP on
+the smoothed gates-inside model follows, paired by seed with its backpropagation twin. EP on
+the paper's hard gate would need runs longer than a day, or training resumed from checkpoints
+across jobs.
 
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
 \code{one-way-matched-strength}, \code{membrane-channel-lr} and \code{smooth-poirazi-gate};
