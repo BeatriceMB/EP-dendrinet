@@ -499,7 +499,7 @@ energy.
   \addlinespace
   \ding{173} + scalar broadcast (\code{res\_ep\_limit}; Resistive + EP) & output error, scaled by
   each neuron's slope & closed form & 1.17 & 1.12 & \textbf{1.17} & \textbf{1.12} & the main cost; grows with depth, from 8\% (single
-  neurons) to 26\% (three hidden layers; Figure~\ref{fig:ladder}b) \\
+  neurons) to 26\% (three hidden layers) \\
   \addlinespace
   \ding{174} + finite nudge (\code{res\_ep}) & scalar broadcast & two nudged states, float32 &
   1.20 & 1.44 & 1.02 & 1.28 & avoidable rounding; closed form used from here on \\
@@ -519,7 +519,7 @@ energy.
   equal numbers, pooled (the step costs are the same for each kind). Rows \ding{172}--\ding{174} each change one thing from the row above; the last two
   replace the scalar broadcast. Error / backprop: validation NMSE divided by that of
   backpropagation on the same runs, geometric mean over paired runs in networks with 1--3
-  hidden layers (384 pairs per entry; Figure~\ref{fig:ladder}a), with DendriNet's dendritic
+  hidden layers (384 pairs per entry), with DendriNet's dendritic
   gates on or off in both teacher and student; without gates EP inside a tree is exact, so the
   gates-off column is the control. Cost of the step: the same ratio between the row and the one it changes, so
   the costs of \ding{172}--\ding{174} multiply to the error of \ding{174}. 95\% seed-bootstrap
@@ -530,21 +530,6 @@ energy.
   1\,152 pairs. --: not run.}
   \label{tab:ladderrows}
 \end{table}
-
-\begin{figure}[!tbp]
-  \centering
-  \includegraphics[width=\linewidth]{fig_ladder.pdf}
-  \caption{Where EP's gap to backpropagation comes from, and how it closes; the learning
-  rules are those of Table~\ref{tab:ladderrows}. (a)~Validation error of the first four rules
-  divided by that of backpropagation on the same runs, in networks with hidden layers (384 pairs
-  per row and gate setting); a step's cost is the gap between consecutive rows. Gates on (blue)
-  and off (orange). (b)~The same ratio by number of hidden layers, gates on, one output neuron
-  (128 pairs per point): EP with exact errors between neurons (grey), with the scalar broadcast
-  (brown), EP across the network (purple) and with the gates inside the energy (green). Points:
-  geometric means over paired runs; bars: 95\% seed-bootstrap intervals; open markers: the
-  interval includes 1. Script: \code{scripts/fig\_ladder.py}.}
-  \label{fig:ladder}
-\end{figure}
 
 
 
@@ -562,8 +547,8 @@ slope (study condition \code{res\_ep\_sym}). Without gates this is the backpropa
 symmetric weights are EP's ``weight transport'' assumption.
 
 With 1, 4 or 10 outputs (3\,456 evaluation runs), EP across the network trains to 9\% higher
-error than backpropagation, the same for every number of outputs and hidden layers
-(Figure~\ref{fig:ladder}b, purple). It removes the broadcast's growth with depth and extends EP
+error than backpropagation, the same for every number of outputs and hidden layers (with one output: 1.09, 1.06 and
+1.10 for one to three hidden layers, against 1.11, 1.16 and 1.26 for the broadcast). It removes the broadcast's growth with depth and extends EP
 to several outputs. The remaining 9\% comes from the gates: 3\% inside the trees and 6\% in the
 errors passed between neurons, which also leave out the gate slopes.
 
@@ -588,7 +573,7 @@ backpropagation with the gates on, across the whole network (cosine $1.00000000$
 
 On the same grid (1\,152 evaluation runs), EP on this model trains to the same error as
 backpropagation on today's model (ratio $0.99$, $p=0.83$), where EP with the gates outside was
-9\% worse (Figure~\ref{fig:ladder}b, green), at 4--8 times the cost per run. On this short task
+9\% worse, at 4--8 times the cost per run. On this short task
 the gates stay shallow; on CIFAR-10 training steepens them until the energy has several minima
 (Section~\ref{sec:cifar-multistable}).
 

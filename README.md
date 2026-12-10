@@ -24,10 +24,11 @@ branches, listed in the technical notes).
   studies/dendritic_depth/resistive_analyze.py summarises a run folder.
 - Figure 2 (fig_teacher_student.pdf, Section 3.1): schematic of the teacher-student task, no data;
   `python scripts/fig_teacher_student.py`.
-- Figure 3 (fig_ladder.pdf; 3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the
-  stage-2 results of resistive_ablation_01, resistive_bp_vs_ep_01 and resistive_genergy_01.
+- Table 3 (3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the stage-2 results of
+  resistive_ablation_01, resistive_bp_vs_ep_01 and resistive_genergy_01.
   `python scripts/fig_ladder.py ~/runs/resistive_ablation_01 ~/runs/resistive_bp_vs_ep_01 ~/runs/resistive_genergy_01`
-  writes fig_ladder.pdf and data/fig_ladder_data.csv (the plotted numbers).
+  writes data/fig_ladder_data.csv (the numbers) and a figure of them, fig_ladder.pdf, which is no
+  longer in the report. data/table3_by_teacher.csv splits the step costs by teacher kind.
 - EP across the whole network (3.3): ~/runs/resistive_bp_vs_ep_01 (3,456 runs, commit
   5af5ab6); data/analysis_ep_network.txt.
 - Gates inside the energy (3.4): ~/runs/resistive_genergy_01 (1,152 runs, commit e74a213),
