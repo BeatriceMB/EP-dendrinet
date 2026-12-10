@@ -1254,7 +1254,7 @@ Table~\ref{tab:pcc-all} summarises the models trained on PCC.
     6 & Soma gate only (passive dendrites) & backprop. & 36.7 & The dendritic gates carry the task (\S\ref{sec:pcc-gates}) \\
     7 & Membrane channels (Proposal A) & backprop. & 39--50 (24 settings, 3 seeds) & Does not learn PCC at any setting tried; training switches most channels off (\S\ref{sec:pcc-membrane}) \\
     8 & Gates inside the energy & backprop. & 84.3 (5 seeds) & Learns PCC, 10 points below row 3; 12.5--22.7\% of samples end on the gate's crease (\S\ref{sec:pcc-genergy}) \\
-    9 & Gates inside the energy & EP & stopped at epoch 150--200 & Not a test of EP: 14--27\% of samples on the crease, where no update is defined \\
+    9 & Gates inside the energy & EP & stopped at epoch 150--200 & Not a test of EP: 14--27\% of samples on the crease, where the relaxation does not settle \\
     10 & Gates inside the energy, smoothed gate & backprop. & 80.1 (1 seed; 4 stopped) & No crease, and EP equals backpropagation on settled samples, but learns as slowly as row 8 \\
     \bottomrule
   \end{tabularx}
@@ -1354,8 +1354,11 @@ Where the nonlinearity sits decides three properties
 every relaxation finds. \emph{Smoothness}: if $\mathcal E$ is twice differentiable, every
 minimum is a point where the gradient vanishes, so both training rules' updates are defined.
 \emph{Amplification}: whether the nonlinearity can pass on a larger change in voltage than the
-passive tree would, as the Poirazi gate does with a slope of up to 4 above its threshold. The
-models tested on PCC trade these against each other; none so far has all three.
+passive tree would, as the Poirazi gate does with a slope of up to 4 above its threshold when
+it sits outside the energy. On the link, the reciprocal coupling turns a steep gate into a stiff
+one: the term $g_k r'(V_k)^2$ on the diagonal of $J$ grows with the slope, and at PCC's couplings
+it outweighs the gain (Section~\ref{sec:pcc-genergy}). None of the models tested so far has all
+three properties; none of them amplifies.
 
 \begin{table}[!htbp]
   \centering
@@ -1369,8 +1372,8 @@ models tested on PCC trade these against each other; none so far has all three.
     Gates outside the energy (paper) & none: no energy & no & -- & -- & yes & Reference: the computation PCC needs & 94.7\%; approx.\ EP at the passive tree's level \\
     \addlinespace
     A, rectifying membrane channel & $U_n$, rectifying & yes & yes & yes & no & Keeps the energy convex & 39--50\% (24 settings); EP not run (\S\ref{sec:pcc-membrane}) \\
-    Gates inside, paper's gate & $C_k$ with $r$ & yes & no & no & yes & Keeps the paper's gate & 84.3\% (5 seeds); EP not a test (\S\ref{sec:pcc-genergy}) \\
-    Gates inside, smoothed gate & $C_k$ with $r_w$ & yes & no & yes & yes & Removes the crease & 80.1\% (1 seed), learns as slowly as the paper's gate \\
+    Gates inside, paper's gate & $C_k$ with $r$ & yes & no & no & no$^{\S}$ & Keeps the paper's gate & 84.3\% (5 seeds); EP not a test (\S\ref{sec:pcc-genergy}) \\
+    Gates inside, smoothed gate & $C_k$ with $r_w$ & yes & no & yes & no$^{\S}$ & Removes the crease & 80.1\% (1 seed), learns as slowly as the paper's gate \\
     \addlinespace
     B, regenerative membrane channel & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy & not built \\
     C, nonlinear axial resistor & $C_k=\Phi_k(V_{p(k)}-V_k)$ & yes & cond.$^{\ddagger}$ & yes & no$^{*}$ & Nonlinear link, still reciprocal & not built \\
@@ -1382,7 +1385,8 @@ models tested on PCC trade these against each other; none so far has all three.
   Smooth: of the energy, at initialisation. Ampl.: whether the dendritic nonlinearity can
   amplify (gain above the passive tree's). Every model keeps the soma gate and is two-way.
   Test accuracy, 40 seeds unless stated. $^{\dagger}$If $\gamma m/2<L+E+I$ for the quietest input.
-  $^{\ddagger}$If $\Phi_k''>0$. $^{*}$Responds to the voltage difference across a link, not to
+  $^{\ddagger}$If $\Phi_k''>0$. $^{\S}$Not at PCC's couplings: the link stiffens the child by
+  $g\,r'^2$ (\S\ref{sec:pcc-genergy}); weaker couplings restore it. $^{*}$Responds to the voltage difference across a link, not to
   a branch's own threshold.}
   \label{tab:pcc-tests}
 \end{table}
@@ -1425,13 +1429,11 @@ CIFAR-10 model, which became non-convex as training steepened its gates
 \paragraph{Backpropagation.} Paper's gate, default start, 5 seeds: 85.4, 85.2, 86.2, 87.2 and
 77.4\% (mean 84.3\%), about 10 points below the gated two-way network (94.7\%). Four seeds
 stopped early (epochs 2\,043--2\,943); seed 1 reached the 3\,000-epoch cap still improving,
-whereas the gated network reaches its final loss by epoch 200. The cause of the gap is not
-known. Candidates: the model computes differently (the parent pulls each child's voltage
-through the gate's slope, so branches no longer integrate independently); the gate's $m$ and
-$b$, the learning rates and the initialisation were chosen for the paper's model; and many
-samples end on the crease described next. The model learns slowly from the start: at epoch
-200 its validation loss is 1.25--1.27, against 1.02--1.06 for the gated network (seeds 0--4).
-Each epoch also costs about 90 times as much (about 18\,s against 0.2\,s).
+whereas the gated network reaches its final loss by epoch 200. The model learns slowly from
+the start: at epoch 200 its validation loss is 1.25--1.27, against 1.02--1.06 for the gated
+network (seeds 0--4). Each epoch also costs about 90 times as much (about 18\,s against
+0.2\,s). The paragraphs below point to the main cause: at these couplings a gate inside the
+energy pins some branches at its threshold and does not amplify the others.
 
 \paragraph{The gate's corner is a crease in the energy.} The gate's slope jumps from 1 to 4 at
 $b$. Outside the energy this is harmless: each branch's output is computed once, and
@@ -1440,15 +1442,46 @@ $\tfrac12 g_k\big(V_{p(k)}-r(V_k)\big)^2$, whose derivative with respect to $V_k
 $r'(V_k)$, so the energy's gradient jumps at $V_k=b$: the energy has a crease there, as $|x|$
 has at 0. A minimum can lie on the crease, where the gradient vanishes nowhere. Newton's
 method, backpropagation's implicit gradient and EP's estimate all look for a point of zero
-gradient, so for such a sample the relaxation does not settle and neither rule's update is
-defined. This is a property of the model with this gate, not an implementation error.
+gradient, so for such a sample the relaxation does not settle and none of the three gives
+the right update. The minimum itself is well defined, and so is the true derivative through it
+(next paragraph). This is a property of the model with this gate, not an implementation
+error.
 
 \paragraph{Training drives samples onto the crease.} At initialisation 0--0.4\% of a batch of
 256 training samples fail to settle within 50 Newton steps; in the five trained models
 12.5--22.7\% do, and 98--100\% of these have a compartment within $10^{-6}$ of $b$ (against
-0--0.5\% of the settled samples). 500 Newton steps settle none of them. The paper's mechanism,
-which separates classes where distal voltages cross the threshold, makes voltages near $b$
-plausible; why minima lock exactly onto it has not been worked out.
+0--0.5\% of the settled samples). 500 Newton steps settle none of them. Why they lock exactly
+onto $b$ follows from the child's stationarity condition. With the parent at $V_p<b$, the
+gradient of the energy in $V_k$, $aV_k-c+g\big(r(V_k)-V_p\big)r'(V_k)$ for a compartment of own
+conductance $a$ and synaptic drive $c$, jumps at $b$ from $ab-c+g(b-V_p)$ to $ab-c+4g(b-V_p)$.
+For every drive in
+\[
+  ab+g(b-V_p)\;<\;c\;<\;ab+4g(b-V_p)
+\]
+it is negative just below $b$ and positive just above, so the minimum sits exactly at $b$. With
+$a=15$, $g=16.65$ and the parent at 0.15 the band is $5.42<c<10.41$, in the middle of a tip's
+range ($c\le a$); solving a two-compartment model (one tip and its parent) gives the same band.
+Inside it the compartment's voltage, and so its output $r(b)=b$, does not change with its
+input: the branch passes on neither signal nor gradient, and its true derivative is 0.
+
+\paragraph{A gate inside the energy does not amplify at these couplings.} The coupling term is
+reciprocal, so a steep gate also stiffens the child: the energy's curvature in $V_k$ is
+$a+g\,r'(V_k)^2+g\big(r(V_k)-V_p\big)r''(V_k)$. Linearised (with $r''=0$), a change $\delta c$
+in the child's drive moves a parent of own conductance $a_p$ by
+\[
+  \delta V_p=\frac{g\,r'}{a(a_p+g)+g\,a_p\,r'^2}\,\delta c ,
+\]
+which grows with the gate's slope $r'$ only up to $r'^2=a(a_p+g)/(g\,a_p)$, about 1.9 here, and
+then falls. In the two-compartment model ($a=a_p=15$, $g=16.65$, the paper's gate) the parent
+receives, relative to the same model without a gate: the same below $b$; nothing in the pinning
+band; at most 0.74 times as much above it (0.49 with the smoothed gate); and near the top of the
+input range ($c\approx14$) the energy has two minima and the tip jumps from 0.28 to 0.93. With the
+gates outside the energy the same tip passes on up to 4 times as much as without a gate.
+Weaker couplings restore amplification: up to 2 times at $g=5$ and 8 times at $g=2$. So at PCC's
+couplings the gates-inside model computes with branches that are linear, dead or sublinear, plus
+an all-or-none jump, not with the graded amplification of the paper's model. This would explain
+the 10 points, the slow learning, and why smoothing, which removes the corner but not the
+stiffness, changes neither; it has been shown in the two-compartment model only.
 
 \paragraph{EP is exact wherever the network settles.} On each trained checkpoint (which
 reproduces its run's test accuracy), the backpropagation gradient and EP's update
@@ -1456,8 +1489,8 @@ reproduces its run's test accuracy), the backpropagation gradient and EP's updat
 samples they agree to between $10^{-6}$ and 1\% (median relative error per model; cosine
 $\ge0.9999$) on all five models. With them, EP differs by 11--41\% (worst cosine 0.72), whether
 $\beta=10^{-4}$ or 500 Newton steps are used. The disagreement comes entirely from the samples
-on the crease, whose contributions are undefined for both rules; the backpropagation runs also
-train on them.
+on the crease, whose contributions neither rule computes correctly (the relaxation stops short
+of the minimum); the backpropagation runs also train on them.
 
 \paragraph{EP with the paper's gate (stopped).} The same model and seeds were trained by EP
 (centred nudge $\beta=0.001$, nudged phases in float64) and stopped at epoch 200 (seeds 0--3)
@@ -1485,16 +1518,24 @@ model learns. Seed 4 finished at 80.1\% (77.4\% with the paper's gate); seeds 0-
 at epochs 600--2\,500, since at matched epochs their validation losses overlap those with the
 paper's gate (1.20--1.27 against 1.21--1.26 at epoch 500; 1.17--1.20 against 1.17--1.21 at
 epoch 1\,000) at the same cost per epoch, so finishing them would have taken days of GPU time
-for little information. The slow learning is therefore not caused by the crease.
+for little information. The slow learning is therefore not caused by the crease alone, as
+expected if the stiffness of a gate inside the energy is the cause.
 
 \paragraph{Next.} An EP test on this model is informative only once backpropagation trains it
-well, so the first question is why it learns slowly (for instance, short runs varying the
-couplings' learning rate and starting strength). Then the smoothed gate with unsettled samples
-left out of each update, trained by backpropagation and by EP on 2--3 seeds at the same epoch
-budget, checking during training that EP's update stays equal to the gradient.
+well. Two sweeps are configured (backpropagation). \emph{Gate slope}: the paper's one-way
+model with the dendritic gates' slope at threshold set to $m\in\{1,1.5,2,3,4\}$ and the soma's
+gate kept at $m=4$ (3 seeds each), to measure how much amplification PCC needs. In the
+two-compartment model a regenerative membrane channel (Proposal B) held convex amplifies by
+about 1.4--2 times, so the answer decides whether a convex Proposal B can suffice.
+\emph{Coupling scale}: the gates-inside model with the smoothed gate and its starting couplings
+multiplied by 0.1 or 0.3 (2 seeds, 300 epochs), to test whether weaker coupling removes the slow
+learning, as the stiffness argument predicts. If it does, the smoothed gate with unsettled
+samples left out of each update can then be trained by backpropagation and by EP at the same
+epoch budget, checking during training that EP's update stays equal to the gradient.
 
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
-\code{one-way-matched-strength}, \code{membrane-channel-lr} and \code{smooth-poirazi-gate};
+\code{one-way-matched-strength}, \code{membrane-channel-lr}, \code{smooth-poirazi-gate},
+\code{initial-coupling-scale} and \code{population-soma-gate};
 study branch \code{study/pcc-two-way} (\code{studies/pcc/}); runs in
 \code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).
 
