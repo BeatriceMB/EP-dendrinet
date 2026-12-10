@@ -458,7 +458,7 @@ exact error (a measuring tool, not a learning rule); \ding{173}~hidden neurons i
 DendriNet's scalar error broadcast, the output error scaled by their own slope;
 \ding{174}~the update is computed as the difference of two nudged states in single precision
 instead of in closed form. Two conditions that differ in one step give that step's cost
-(Figure~\ref{fig:ladder}b, networks with hidden layers):
+(Table~\ref{tab:ladderrows}; Figure~\ref{fig:ladder}b, networks with hidden layers):
 \begin{itemize}
   \item \ding{172} costs nothing measurable: ratio $1.01$ $[0.99, 1.02]$ with gates, $1.00$
   without. EP's gradient misses the gate slopes but keeps their direction (cosine
@@ -488,6 +488,36 @@ assignment between neurons.
   \code{scripts/fig\_ladder.py}.}
   \label{fig:ladder}
 \end{figure}
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
+  \toprule
+  Step & Compares & Only difference & Measures \\
+  \midrule
+  \ding{172} EP inside trees & EP with each neuron's exact error vs backpropagation &
+  EP instead of backpropagation inside each tree & whether EP within a dendritic tree loses
+  anything; with gates on, the effect of the gate slopes EP ignores \\
+  \addlinespace
+  \ding{173} Scalar broadcast between neurons & EP with DendriNet's scalar error vs EP with exact
+  errors & what hidden neurons are told & the cost of one shared error signal for hidden
+  neurons \\
+  \addlinespace
+  \ding{174} Finite nudge in float32 & EP as a difference of two nudged states vs its closed form &
+  how the EP update is computed & rounding error of the original implementation \\
+  \addlinespace
+  \ding{172} + \ding{173}, closed form & Resistive + EP vs Resistive + BP & all of the above but rounding &
+  the overall gap of the EP used here \\
+  \addlinespace
+  \ding{172} + \ding{173} + \ding{174}, finite nudge & finite-nudge EP vs Resistive + BP & everything & the overall gap of
+  the original finite-nudge EP \\
+  \bottomrule
+  \end{tabular}
+  \caption{What each step of the ladder (Figure~\ref{fig:ladder}a) compares. In
+  Figure~\ref{fig:ladder}b each step is the gap between consecutive rows; the last two rows
+  here are the third and fourth rows there.}
+  \label{tab:ladderrows}
+\end{table}
 
 \subsection{EP across the whole network}
 \label{sec:ep-network}
