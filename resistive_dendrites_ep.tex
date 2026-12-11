@@ -78,8 +78,8 @@ contextual EMNIST benchmark (Section~\ref{sec:context}), the dendritic gates are
 essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact EP matches
 backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
 73.54\% vs.\ 73.60\%). Stronger, sharper rectifying channels do worse (71.1\% and 49.2\%,
-3 seeds), so whether exact EP can train active dendritic nonlinearities there now rests on a
-regenerative channel or the exact per-tree solver.
+3 seeds), so there too, active dendritic nonlinearity with exact EP now rests on the
+regenerative channel, not yet run on that task.
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
@@ -123,8 +123,8 @@ next.
   gate alone, in all 10 seeds (Section~\ref{sec:context}). \emph{Answered: yes, on PCC and
   contextual EMNIST.}
   \item \textbf{If so, where can the nonlinearity sit so that EP stays exact?} The candidates
-  (Section~\ref{sec:gates}) are gates inside the energy (exact, but multistable once trained;
-  needs the per-tree solver of Section~\ref{sec:cifar-converge}), rectifying membrane channels
+  (Section~\ref{sec:gates}) are gates inside the energy (exact, but on PCC a steep gate inside
+  the energy stiffens its branch instead of amplifying it), rectifying membrane channels
   (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
   how much of the gated network's accuracy it recovers. On PCC, Proposal A recovers little at
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
@@ -132,9 +132,8 @@ next.
   convex, reaches 72.3\% (Section~\ref{sec:pcc-regen}), the best EP-exact model so far. On contextual
   EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
   gate ($+0.02$ points), and stronger, sharper channels do worse (71.1\% and 49.2\% at
-  $g_c=71$ and 236, 3 seeds). \emph{On PCC, EP with the paper's gate is
-  not a test of EP (Section~\ref{sec:pcc-genergy}); with a smoothed gate the model learns as
-  slowly as with the paper's gate.}
+  $g_c=71$ and 236, 3 seeds). \emph{Gates inside the energy and Proposal A are no longer
+  pursued; Proposal B is, first convex, then bistable (Section~\ref{sec:pcc-regen}).}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
 \end{enumerate}
 
@@ -174,7 +173,7 @@ on a real task.
     Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & 73.58 & 73.46 \\
     Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & 73.60$^{\ddagger}$ & 73.54$^{\ddagger}$ \\
     Proposal B (regenerative) & not built & & 72.3 (3)$^{\S}$ & next & next & \\
-    Gates inside the energy & pilot & pilot & 84.3 (5) & not a test & next & \\
+    Gates inside the energy & pilot & pilot & 84.3 (5) & not a test & dropped & \\
     \bottomrule
   \end{tabular}}
   \caption{The experiment grid and its current state:
@@ -182,7 +181,7 @@ on a real task.
   model has no energy, so EP does not apply; approx.: EP is approximate (gates outside the
   energy); not a test: stopped at epoch 150--200, since with the paper's gate EP's update is
   not the gradient (Section~\ref{sec:pcc-genergy}); running: still training; next: candidates now that stage 1 has shown that the
-  dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$Approximate EP, which assigns credit as a passive tree would, reaches the soma-gate
+  dendritic gates matter (Section~\ref{sec:plan}); dropped: no longer planned, since on PCC a gate inside the energy does not amplify at strong coupling (Section~\ref{sec:pcc-genergy}); pilot: 10 epochs on one seed. $^{*}$Approximate EP, which assigns credit as a passive tree would, reaches the soma-gate
   model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\S}$Convexity cap $\rho=0.75$, $m=4$
   (Section~\ref{sec:pcc-regen}). $^{\ddagger}$Weak channel, $g_c=30$; stronger, sharper channels ($g_c=71$ and 236, 3 seeds)
   reach 71.1 and 49.2 (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
@@ -210,8 +209,8 @@ second occurred: the soma gate falls 2.31 points short, in all 10 seeds
   CIFAR-10 pilot, and the membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and
   a knee sharpened to match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}); on contextual
   EMNIST this was done, and both stronger settings did worse (71.1\% and 49.2\%,
-  Section~\ref{sec:context}). Beyond it, two routes need engineering, and which comes first is a
-  choice to discuss:
+  Section~\ref{sec:context}). Beyond it, two routes were considered; PCC has since decided
+  between them in favour of Proposal B (Sections~\ref{sec:pcc-genergy}--\ref{sec:pcc-regen}):
   \begin{itemize}
     \item \emph{Gates inside the energy, with the exact per-tree solver}
     (Section~\ref{sec:cifar-converge}). It keeps DendriNet's gates as they are, so it stays
@@ -219,16 +218,17 @@ second occurred: the soma gate falls 2.31 points short, in all 10 seeds
     carried by no ion channel, and even the exact global minimum can jump between basins as
     the weights change, a loss discontinuity that neither EP nor implicit differentiation
     sees. On a GPU the $O(K)$ lower envelope is sequential and may not beat the batched
-    $O(K^2)$ minimum at $K=64$.
+    $O(K^2)$ minimum at $K=64$. On PCC, moreover, a gate inside the energy does not amplify at
+    the task's couplings, and it learns slowly; it is no longer pursued.
     \item \emph{Proposal B, a regenerative (NMDA-like) membrane current}
     (Section~\ref{sec:gates}). It is biophysically grounded, keeps the axial links passive and
     reciprocal, keeps each Newton step a single tree solve, and has a direct convexity knob
     ($\gamma m/2<L+E+I$ for the quietest input). While convex it amplifies but cannot switch,
     so it gives up the bistable, plateau-like behaviour that the gates-inside model has. On
-    PCC, kept convex, it reaches 72.3\% (Section~\ref{sec:pcc-regen}).
+    PCC, kept convex, it reaches 72.3\% (Section~\ref{sec:pcc-regen}); without the convexity
+    cap it can form plateaus too, which is tested next.
   \end{itemize}
-  Each is trained by backpropagation first, then EP on the one that recovers most of the
-  gated network's accuracy.
+  Proposal B is trained by backpropagation first, then by EP.
 \end{itemize}
 
 \section{The model}
@@ -1721,10 +1721,9 @@ $10^{-6}$ (soma gate) and $10^{-5}$ (membrane), cosine $1.0000000$ at $\beta=0.0
 $0.001$. The paper's training loop gained an EP option for this.
 
 \paragraph{Gates inside the energy.} Not run on this task in either column of
-Table~\ref{tab:grid}: it waits for the per-tree solver of Section~\ref{sec:cifar-converge}
-(each tree's decisions taken on its own, with the exact pass where needed) to land in the
-library, since the current solver leaves about 12\% of CIFAR-10 samples unconverged once training
-steepens the gates.
+Table~\ref{tab:grid}, and no longer planned: on PCC a gate inside the energy does not amplify at
+strong coupling and learns slowly (Section~\ref{sec:pcc-genergy}). The candidate for this task is
+Proposal B (Section~\ref{sec:pcc-regen}).
 
 \paragraph{Results.} All 60 runs of stages 1 and 2 completed 1\,200 epochs
 (Table~\ref{tab:grid}; per-run values in \code{data/context\_stage1\_collect.txt}). Paired by
