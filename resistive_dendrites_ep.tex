@@ -75,7 +75,10 @@ energy does not give at PCC's couplings. A regenerative, NMDA-like membrane chan
 the energy convex does amplify, and reaches 72.3\% (3 seeds; Section~\ref{sec:pcc-regen}), the
 best EP-exact model on PCC so far. We are now investigating the same channel without the convexity cap, so
 that the energy can be bistable and branches can form all-or-none plateaus, as NMDA spikes do
-(Section~\ref{sec:pcc-regen}, ``Graded and bistable channels''). On the paper's
+(Section~\ref{sec:pcc-regen}, ``Graded and bistable channels''). Energy-based learning treats
+switching between minima as an error to avoid, whereas dendrites rely on regenerative NMDA
+plateaus; whether a reciprocal dendrite needs them is now the central question
+(Section~\ref{sec:plan}). On the paper's
 contextual EMNIST benchmark (Section~\ref{sec:context}), the dendritic gates are likewise
 essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact EP matches
 backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
@@ -168,6 +171,23 @@ backpropagation's on them, and what this does to learning. Since the aim is to l
 biological dendrites, the network is settled by moving downhill in energy from each
 compartment's isolated voltage, close to how a dendrite relaxes, not by searching for each
 tree's global minimum, which a real dendrite need not reach.
+
+\paragraph{Why this is worth asking.} Energy-based learning and dendritic biology treat several
+stable states in opposite ways. EP's derivation allows the free phase to settle in any local
+minimum of the energy, but it relies on the nudged phase staying in the same minimum, which it
+argues from a small nudge; the two phases landing in different minima is the failure of
+contrastive Hebbian learning that EP was designed to avoid
+(\href{https://doi.org/10.3389/fncom.2017.00024}{Scellier and Bengio 2017}). Switching between
+minima is therefore treated as a source of error, and this report so far has treated it the same
+way, as samples that fail to settle (Sections~\ref{sec:cifar-multistable}
+and~\ref{sec:pcc-genergy}). Pyramidal dendrites, by contrast, rely on such switching: the NMDA
+receptor's current has a region of negative slope conductance, from the relief of its magnesium
+block, so clustered, co-active inputs on a thin branch can trigger a regenerative, all-or-none
+NMDA spike or plateau, and a single terminal branch can act as a decision-making computational
+subunit (reviewed by \href{https://doi.org/10.1002/jnr.22444}{Antic et al.\ 2010}). In a model,
+such a negative-slope current, once it outweighs the compartment's own conductance, gives the
+branch two stable states for the same input (Section~\ref{sec:pcc-regen}). What energy-based
+learning avoids may be what dendrites compute with.
 
 \paragraph{How the earlier results fit.} On the synthetic task, EP with the gates outside the
 energy (DendriNet's own gates, which nothing pulls back through) is approximate and explains 0.5 points less of the teacher's variance than backpropagation
