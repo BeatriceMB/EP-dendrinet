@@ -1864,6 +1864,17 @@ on CIFAR-10. EP on the soma-gate model costs 1.9 times backpropagation on the sa
 
 \appendix
 \clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Appendix}
+% list the appendix sections indented under "Appendix" in the contents
+\makeatletter
+\addtocontents{toc}{\protect\renewcommand{\protect\l@section}{\protect\l@subsection}}
+\makeatother
+\begin{center}
+{\LARGE\bfseries Appendix\par}
+\end{center}
+\vspace{1em}
+
 \section{The matched start}
 \label{app:coupling}
 
