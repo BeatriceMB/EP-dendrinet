@@ -73,9 +73,10 @@ paper's gate slope shows why: PCC needs dendritic amplification (55\% without it
 of 2, 94.6\% at the paper's 4), which a rectifying channel cannot give and a gate inside the
 energy does not give at PCC's couplings. A regenerative, NMDA-like membrane channel that keeps
 the energy convex does amplify, and reaches 72.3\% (3 seeds; Section~\ref{sec:pcc-regen}), the
-best EP-exact model on PCC so far. We are now investigating the same channel without the convexity cap, so
-that the energy can be bistable and branches can form all-or-none plateaus, as NMDA spikes do
-(Section~\ref{sec:pcc-regen}, ``Graded and bistable channels''). Energy-based learning treats
+best EP-exact model on PCC so far. Without the convexity cap, so that the energy can be bistable
+and branches can form all-or-none plateaus, as NMDA spikes do, it reaches 50.6\% (12 runs): the
+network computes in the down state and never uses plateaus, and with no reversal potential the
+up state is not a plateau (Section~\ref{sec:pcc-regen}, ``Graded and bistable channels''). Energy-based learning treats
 switching between minima as an error to avoid, whereas dendrites rely on regenerative NMDA
 plateaus; whether a reciprocal dendrite needs them is now the central question
 (Section~\ref{sec:plan}). On the paper's
@@ -157,8 +158,9 @@ energy for EP to be exact, a gate on the link stiffens its branch instead of amp
 (Section~\ref{sec:pcc-genergy}), and a rectifying channel cannot amplify at all
 (Section~\ref{sec:pcc-membrane}). A regenerative, NMDA-like channel does amplify, but held convex
 it reaches 72.3\%, and pushing it towards the convexity limit stops learning
-(Section~\ref{sec:pcc-regen}). Whether the same channel without the cap, free to form plateaus,
-closes the gap is the test now configured.
+(Section~\ref{sec:pcc-regen}). Without the cap, free to form plateaus, the same channel does not
+close the gap (50.6\%), but it never used plateaus: it has no reversal potential, so its up state
+is not one.
 
 The second half is a question in its own right, with dynamics that are not obvious in advance.
 Once a branch is bistable its state depends on where its relaxation starts, as on history in a
@@ -272,7 +274,7 @@ second occurred: the soma gate falls 2.31 points short, in all 10 seeds
     ($\gamma m/2<L+E+I$ for the quietest input). While convex it amplifies but cannot switch,
     so it gives up the bistable, plateau-like behaviour that the gates-inside model has. On
     PCC, kept convex, it reaches 72.3\% (Section~\ref{sec:pcc-regen}); without the convexity
-    cap it can form plateaus too, which is tested next.
+    cap, 50.6\%, computing in the down state.
   \end{itemize}
   Proposal B is trained by backpropagation first, then by EP.
 \end{itemize}
@@ -1712,7 +1714,21 @@ the computation PCC needs would be done in such a dendrite by plateaus, a predic
 biological dendrites. If not, even plateaus do not reproduce the paper's computation under
 gradient training. Configured (\code{studies/pcc/configs/regenerative/pcc\_two\_way\_regen\_free\_*}):
 no cap, a starting strength with $\gamma m/2=1.5$ or 3 times 15, $m=4$ or 10, 3 seeds each;
-$\gamma$, $m$ and $b$ trained. Without the cap, the runs reached 45.5--54.9\%. Nearly every
+$\gamma$, $m$ and $b$ trained. All 12 runs finished (\code{data/pcc\_regenerative\_runs.csv}):
+\begin{center}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Starting strength $\gamma m/2$ & $m=4$ & $m=10$ \\
+    \midrule
+    $1.5\times15$ & 50.8\% (47.9--54.9) & 51.7\% (51.2--52.4) \\
+    $3\times15$ & 48.1\% (45.5--50.0) & 51.9\% (49.5--54.3) \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+That is 50.6\% on average, more than 20 points below the convex 72.3\%. The runs stopped early,
+after 305--609 epochs (best epochs 105--409, against 1\,642--2\,603 for the convex runs at
+$\rho=0.75$). Nearly every
 input has two settled states, but the network computes in the down state: channels sit
 2--3/$m$ below threshold, with local gain 1.0--1.1. The up state is not a plateau: with no
 reversal, voltages run past 1 (34--70\% of compartments). These runs never used plateaus. The
@@ -1720,9 +1736,7 @@ next step could be a channel with a reversal potential.
 
 \paragraph{Next.} EP on the best convex setting ($\rho=0.75$, $m=4$, same seeds): its energy is
 convex for every input, so EP should match backpropagation, as on the soma-gate and membrane
-models. In parallel, the uncapped (bistable) runs above, by backpropagation, settled downhill
-from each compartment's isolated voltage as now; a solver that searches for each tree's global
-minimum would pick states a relaxing dendrite need not reach, so it is not used here.
+models.
 
 {\raggedright
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
