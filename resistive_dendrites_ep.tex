@@ -1590,6 +1590,32 @@ $2\rho a/m$ for each sample, which keeps the energy strictly convex for every in
 the gain at threshold by $1/(1-\rho)$. In the two-compartment model a convex Proposal B
 amplifies by about 1.4--2 times, comparable to $m=1.5$--2 in the slope sweep (85.7--91.1\%).
 
+\paragraph{What replaces the dendritic gates.} Proposal B keeps no Poirazi gate in the
+dendrites: as in Proposal A (\code{gate\_placement: membrane}), every dendritic gate becomes
+the identity and the compartment gets a membrane channel instead; only the soma keeps its gate,
+as the output nonlinearity.
+\begin{center}
+  \small
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+    \toprule
+    Model & Dendritic nonlinearity & Links & Soma \\
+    \midrule
+    Paper's model & Poirazi gate on each branch's output & one-way: passes $r(V)$ up & Poirazi gate \\
+    Gates inside the energy & Poirazi gate, inside the energy & two-way, through the gate & Poirazi gate \\
+    Proposals A and B & membrane channel; no gate & two-way, passive & Poirazi gate \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+The two act differently. The gate transforms the voltage a branch passes on: it reads $V$ and
+hands $r(V)$ to the parent, with slope up to 4 above threshold. The channel changes the branch's
+own voltage: above threshold it injects an inward current, so the branch depolarises more than
+its synapses alone would drive it, and the parent sees that larger voltage through an ordinary
+cable link. Both amplify above threshold; the channel does so as a dendrite does, and it is the
+physical counterpart of the NMDA-receptor nonlinearity that the Poirazi gate stands for in the
+paper. Because the channel depends only on its own compartment's voltage and the links stay
+reciprocal, the tree keeps an energy (Section~\ref{sec:gates}) and EP stays exact. The cap
+$\rho$ is not a gate: it only limits how strong the channel may become.
+
 \paragraph{Results.} Trained by backpropagation, 3 seeds per setting, with $m$ and the calibrated
 threshold trainable (\code{data/pcc\_regenerative\_runs.csv}):
 \begin{center}
@@ -1612,15 +1638,42 @@ reasons not yet known; one possibility is that the energy flattens at threshold 
 approaches 1, so that relaxation and learning slow down. The runs at $\rho=0.75$ trained
 longest (best epochs 1\,642--2\,603, against 561--1\,186 at $\rho=0.5$).
 
-\paragraph{Next.} EP on the best setting ($\rho=0.75$, $m=4$, same seeds): its energy is convex
-for every input, so EP should match backpropagation, as on the soma-gate and membrane models.
-Then the cap is lifted (bistable plateaus, closer to NMDA spikes), which needs the exact
-per-tree solver.
+\paragraph{Graded and bistable channels.} With the cap, a channel amplifies smoothly and every
+input has a single settled state. Without it, a channel strong enough to outweigh the
+compartment's own conductance ($\gamma m/2>a$ for some inputs) gives a branch two stable states
+for the same input: a down state, below threshold, and an up state with the channel fully open,
+like an NMDA plateau. The network still settles in one of them and computes an output, so
+bistability does not by itself prevent the network from solving the task, and it is the regime
+real dendrites use for NMDA spikes. It has three costs. The output can jump when a small change
+of the weights moves a branch from one state to the other, and neither backpropagation nor EP
+sees the jump. Which state a branch settles in depends on where the relaxation starts, like
+hysteresis. And EP remains exact at whichever minimum is reached, but only there. These are
+different from what failed for the gates inside the energy: a crease in the energy and a stiff
+link (Section~\ref{sec:pcc-genergy}), neither of which Proposal B has.
+
+The uncapped runs ask whether all-or-none plateaus let a cable-like dendrite do what graded
+amplification could not. If they reach the paper's model, or clearly beat the convex 72.3\%,
+the computation PCC needs would be done in such a dendrite by plateaus, a prediction about
+biological dendrites. If not, even plateaus do not reproduce the paper's computation under
+gradient training. Configured (\code{studies/pcc/configs/regenerative/pcc\_two\_way\_regen\_free\_*}):
+no cap, a starting strength with $\gamma m/2=1.5$ or 3 times 15, $m=4$ or 10, 3 seeds each;
+$\gamma$, $m$ and $b$ trained. A local check (CPU, seed 0, 200 epochs, $1.5\times$, $m=4$)
+trained (validation loss 1.21 at epoch 200, still falling) and settled with the existing Newton
+solver (0.8\% of samples once needed more than 50 steps). On its checkpoint every one of 512 test
+samples settles in a different state from all-low and all-high starting voltages, with peak
+channel slopes 1.4 and 7.5 times the compartments' own conductance: training, not the
+initialisation, made the branches bistable. Not yet run on the cluster.
+
+\paragraph{Next.} EP on the best convex setting ($\rho=0.75$, $m=4$, same seeds): its energy is
+convex for every input, so EP should match backpropagation, as on the soma-gate and membrane
+models. In parallel, the uncapped (bistable) runs above, by backpropagation; whether they need
+the exact per-tree solver will show in how many samples fail to settle.
 
 {\raggedright
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
 \code{one-way-matched-strength}, \code{membrane-channel-lr}, \code{smooth-poirazi-gate},
-\code{initial-coupling-scale} and \code{population-soma-gate};
+\code{initial-coupling-scale}, \code{population-soma-gate} and
+\code{regenerative-membrane-channel};
 study branch \code{study/pcc-two-way} (\code{studies/pcc/}); runs in
 \code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).\par}
 
