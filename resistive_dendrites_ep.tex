@@ -63,7 +63,10 @@ backpropagated MLP readout; Section~\ref{sec:cifar-ep-passive}), while the dendr
 1.03 percentage points (Section~\ref{sec:cifar-passive}). On PCC, where the dendritic gates
 are essential (accuracy falls from 94.7\% to 36.7\% without them), the energy-compatible
 alternatives fall short even under backpropagation: gates inside the energy reach 84.3\%
-(5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). On the paper's
+(5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). A sweep of the
+paper's gate slope shows why: PCC needs dendritic amplification (55\% without it, 91\% at a slope
+of 2, 94.6\% at the paper's 4), which a rectifying channel cannot give and a gate inside the
+energy does not give at PCC's couplings. On the paper's
 contextual EMNIST benchmark (Section~\ref{sec:context}), the dendritic gates are likewise
 essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact EP matches
 backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
@@ -1256,6 +1259,8 @@ Table~\ref{tab:pcc-all} summarises the models trained on PCC.
     8 & Gates inside the energy & backprop. & 84.3 (5 seeds) & Learns PCC, 10 points below row 3; 12.5--22.7\% of samples end on the gate's crease (\S\ref{sec:pcc-genergy}) \\
     9 & Gates inside the energy & EP & stopped at epoch 150--200 & Not a test of EP: 14--27\% of samples on the crease, where the relaxation does not settle \\
     10 & Gates inside the energy, smoothed gate & backprop. & 80.1 (1 seed; 4 stopped) & No crease, and EP equals backpropagation on settled samples, but learns as slowly as row 8 \\
+    11 & One-way, dendritic gate slope $m=1$, 1.5, 2, 3 (soma $m=4$) & backprop. & 55.4, 85.7, 91.1, 92.3 (3 seeds) & PCC needs amplification: 55\% without it, 91\% at $m=2$ (\S\ref{sec:pcc-gates}) \\
+    12 & Gates inside, smoothed, couplings $\times0.1$, $\times0.3$ & backprop. & 72, 64 (2 seeds, 300 epochs) & Weaker coupling learns faster, as predicted, but stays far behind row 3 (\S\ref{sec:pcc-genergy}) \\
     \bottomrule
   \end{tabularx}
   \caption{Models trained on PCC. Test accuracy of the best-validation checkpoint, mean over 40
@@ -1329,6 +1334,27 @@ energy is exact, EP matches the backpropagation gradient to $4\times10^{-6}$ at 
 points [$-0.75$, $+3.30$]). On the gated network, approximate EP reaches the soma-gate model's
 level (38.7\%), as expected of a rule that propagates credit through a passive tree.
 
+\paragraph{How much amplification PCC needs.} In the paper's one-way model the Poirazi gate's
+slope at threshold is $m$, the most it amplifies. Setting the dendritic gates' $m$ and keeping
+the soma's at 4 (library option \code{reactivation\_soma\_type}; 3 seeds each, backpropagation;
+$m$ and $b$ are not trained):
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Dendritic gate slope $m$ & 1 & 1.5 & 2 & 3 & 4 (paper) \\
+\midrule
+Test accuracy (\%), mean & 55.4 & 85.7 & 91.1 & 92.3 & 94.6 \\
+Range over 3 seeds & 49.1--58.8 & 83.3--88.8 & 88.8--92.8 & 91.3--92.9 & 93.7--95.7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+At $m=4$ the runs reproduce the paper's model exactly on the same seeds. Without amplification
+($m=1$: the gates still saturate, but never pass on more than a passive branch) accuracy falls to
+55\%, above the soma-gate model (36.7\%) but far below the paper's. Most of the gain comes by
+$m=2$ (91.1\%); the last 3.4 points need $m=4$. A model in which EP is exact must therefore let
+its dendrites amplify, by about 2 to come close to the paper's model and by about 4 to match it.
+
 \paragraph{What the tested models share, and how they differ.} The dendritic nonlinearity must
 therefore be part of the energy. Every variant tested below writes the tree's energy as
 \begin{equation}
@@ -1371,11 +1397,11 @@ three properties; none of them amplifies.
     Soma gate only & none in the dendrites & yes & yes & yes & no & Control: EP exact, dendrites passive & 36.7\%; EP 37.9\% \\
     Gates outside the energy (paper) & none: no energy & no & -- & -- & yes & Reference: the computation PCC needs & 94.7\%; approx.\ EP at the passive tree's level \\
     \addlinespace
-    A, rectifying membrane channel & $U_n$, rectifying & yes & yes & yes & no & Keeps the energy convex & 39--50\% (24 settings); EP not run (\S\ref{sec:pcc-membrane}) \\
+    A, rectifying membrane channel & $U_n$, rectifying & yes & yes & yes & no & Keeps the energy convex & 39--50\% (24 settings); closed: PCC needs amplification (\S\ref{sec:pcc-membrane}) \\
     Gates inside, paper's gate & $C_k$ with $r$ & yes & no & no & no$^{\S}$ & Keeps the paper's gate & 84.3\% (5 seeds); EP not a test (\S\ref{sec:pcc-genergy}) \\
     Gates inside, smoothed gate & $C_k$ with $r_w$ & yes & no & yes & no$^{\S}$ & Removes the crease & 80.1\% (1 seed), learns as slowly as the paper's gate \\
     \addlinespace
-    B, regenerative membrane channel & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy & not built \\
+    B, regenerative membrane channel & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy & next; convex: about $m=1.5$--2 in the slope sweep \\
     C, nonlinear axial resistor & $C_k=\Phi_k(V_{p(k)}-V_k)$ & yes & cond.$^{\ddagger}$ & yes & no$^{*}$ & Nonlinear link, still reciprocal & not built \\
     \bottomrule
   \end{tabularx}
@@ -1413,10 +1439,10 @@ $m\in\{3,10,30\}$, thresholds calibrated on training batches, channels learned (
   become passive. Next to the soma, channels starting at $g_c=30$ or 100 become hard thresholds
   near $V=0.1$.
 \end{itemize}
-A possible reason, untested: a rectifying channel can only lower a compartment's gain
-($dV/dI=1/(a+I_c')\le1/a$), whereas the Poirazi gate amplifies by up to 4 above its threshold.
-If PCC needs that amplification, no convex channel provides it. A direct test is the one-way
-gated model with the gate's slope above threshold set to 1, 1.5, 2, 3 and 4.
+The likely reason: a rectifying channel can only lower a compartment's gain
+($dV/dI=1/(a+I_c')\le1/a$), whereas PCC needs dendritic amplification
+(Section~\ref{sec:pcc-gates}: the paper's model with non-amplifying gates reaches 55\%). No
+rectifying channel, however strong or sharp, can provide it, so Proposal A is closed on PCC.
 
 \subsection{Gates inside the energy}
 \label{sec:pcc-genergy}
@@ -1521,23 +1547,43 @@ epoch 1\,000) at the same cost per epoch, so finishing them would have taken day
 for little information. The slow learning is therefore not caused by the crease alone, as
 expected if the stiffness of a gate inside the energy is the cause.
 
-\paragraph{Next.} An EP test on this model is informative only once backpropagation trains it
-well. Two sweeps are configured (backpropagation). \emph{Gate slope}: the paper's one-way
-model with the dendritic gates' slope at threshold set to $m\in\{1,1.5,2,3,4\}$ and the soma's
-gate kept at $m=4$ (3 seeds each), to measure how much amplification PCC needs. In the
-two-compartment model a regenerative membrane channel (Proposal B) held convex amplifies by
-about 1.4--2 times, so the answer decides whether a convex Proposal B can suffice.
-\emph{Coupling scale}: the gates-inside model with the smoothed gate and its starting couplings
-multiplied by 0.1 or 0.3 (2 seeds, 300 epochs), to test whether weaker coupling removes the slow
-learning, as the stiffness argument predicts. If it does, the smoothed gate with unsettled
-samples left out of each update can then be trained by backpropagation and by EP at the same
-epoch budget, checking during training that EP's update stays equal to the gradient.
+\paragraph{Weaker coupling learns faster, but not enough.} The smoothed gates-inside model
+with its starting couplings multiplied by 0.1 or 0.3 (library option
+\code{axial\_coupling\_init\_scale}; 2 seeds, 300 epochs, backpropagation):
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & Validation loss at epoch 300 & Test accuracy (\%), best checkpoint \\
+\midrule
+Gates inside, couplings $\times0.1$ & 1.167--1.174 & 71.5--72.1 \\
+Gates inside, couplings $\times0.3$ & 1.202--1.238 & 62.7--64.7 \\
+Gates inside, couplings $\times1$ (5 seeds) & 1.250--1.289 & not measured at 300 \\
+Gates outside, two-way (5 seeds) & 1.023--1.046 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Learning speeds up as the coupling weakens, in the order the stiffness argument predicts: at
+epoch 300 the $\times0.1$ runs are where the full-coupling runs were only after about
+1\,500--2\,000 epochs. The effect is modest, though: they remain far behind the gates-outside
+network and were still improving (best epochs 244--278). Weak coupling also costs transmission,
+and on the gates-outside model it was stronger coupling that helped
+(Section~\ref{sec:pcc-coupling}). A gate inside the energy therefore either learns slowly
+(strong coupling) or passes on little (weak coupling), and is not pursued further on PCC.
 
+\paragraph{Next.} Proposal B, a regenerative membrane channel: the only design in
+Table~\ref{tab:pcc-tests} that can amplify while EP stays exact. In the two-compartment model a
+convex Proposal B amplifies by about 1.4--2 times, comparable to $m=1.5$--2 in the slope sweep
+(85.7--91.1\%); matching the paper's 94.6\% would likely need it to leave the convex regime
+(bistable plateaus), and with it the exact per-tree solver. It will be trained by
+backpropagation first, in the convex regime, then with the convexity limit lifted.
+
+{\raggedright
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
 \code{one-way-matched-strength}, \code{membrane-channel-lr}, \code{smooth-poirazi-gate},
 \code{initial-coupling-scale} and \code{population-soma-gate};
 study branch \code{study/pcc-two-way} (\code{studies/pcc/}); runs in
-\code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).
+\code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).\par}
 
 \section{Contextual EMNIST: a task that needs dendrites}
 \label{sec:context}
