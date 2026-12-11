@@ -72,6 +72,9 @@ branches, listed in the technical notes).
   `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
   iss335_integrate_deepst_MR at 2fea4c4).
+- PCC, Proposal B (5): runs pcc_two_way_regen_rho*_m*_s* in ~/runs/pcc_twoway_01 (configs
+  studies/pcc/configs/regenerative/, branch study/pcc-two-way);
+  `python scripts/pcc_regenerative_collect.py ~/runs > data/pcc_regenerative_runs.csv`.
 - Contextual EMNIST (6): ~/runs/context_timing_01 (timing runs) and ~/runs/context_stage1_01
   (stages 1 and 2, 60 runs; backpropagation runs at commit 754826f, EP runs at 6011171);
   branch study/resistive-context. data/context_stage1_collect.txt is the output of
