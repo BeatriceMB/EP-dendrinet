@@ -80,7 +80,9 @@ branches, listed in the technical notes).
   on the calibration batches and the membrane-channel slope for a stronger channel (run from
   a worktree of that branch with PYTHONPATH=src); its output for seed 62000 is
   data/context_measure_conductance.json (~/runs/context_membrane_strong_01/measure.json).
-  The strong-channel runs are in ~/runs/context_membrane_strong_01 (commit 6011171).
+  The strong-channel runs are in ~/runs/context_membrane_strong_01 (commit 6011171);
+  `python scripts/context_membrane_strong_collect.py ~/runs > data/context_membrane_strong.csv`
+  lists them with stage 1's runs on the same seeds.
 - Membrane-channel thresholds and knee sharpness m*theta (4.4, 5.4, 6, 7): calibrated
   thresholds read from the membrane runs of cifar_primary_01, pcc_twoway_01 and
   context_stage1_01, with a one-compartment check of the calibration;

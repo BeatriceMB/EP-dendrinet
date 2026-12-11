@@ -70,8 +70,9 @@ energy does not give at PCC's couplings. On the paper's
 contextual EMNIST benchmark (Section~\ref{sec:context}), the dendritic gates are likewise
 essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact EP matches
 backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
-73.54\% vs.\ 73.60\%). Whether exact EP can train active dendritic nonlinearities there---via
-stronger membrane channels or the exact per-tree solver---is the next test.
+73.54\% vs.\ 73.60\%). Stronger, sharper rectifying channels do worse (71.1\% and 49.2\%,
+3 seeds), so whether exact EP can train active dendritic nonlinearities there now rests on a
+regenerative channel or the exact per-tree solver.
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
@@ -122,7 +123,8 @@ next.
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
   learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}). On contextual
   EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
-  gate ($+0.02$ points); a strong, sharp channel is next. \emph{On PCC, EP with the paper's gate is
+  gate ($+0.02$ points), and stronger, sharper channels do worse (71.1\% and 49.2\% at
+  $g_c=71$ and 236, 3 seeds). \emph{On PCC, EP with the paper's gate is
   not a test of EP (Section~\ref{sec:pcc-genergy}); with a smoothed gate the model learns as
   slowly as with the paper's gate.}
   \item \textbf{Does EP match backpropagation on the best of them?} The end point.
@@ -173,7 +175,8 @@ on a real task.
   energy); not a test: stopped at epoch 150--200, since with the paper's gate EP's update is
   not the gradient (Section~\ref{sec:pcc-genergy}); running: still training; next: candidates now that stage 1 has shown that the
   dendritic gates matter (Section~\ref{sec:plan}); pilot: 10 epochs on one seed. $^{*}$Approximate EP, which assigns credit as a passive tree would, reaches the soma-gate
-  model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$ (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
+  model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\ddagger}$Weak channel, $g_c=30$; stronger, sharper channels ($g_c=71$ and 236, 3 seeds)
+  reach 71.1 and 49.2 (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
   first are two-way.}
   \label{tab:grid}
 \end{table}
@@ -196,8 +199,9 @@ second occurred: the soma gate falls 2.31 points short, in all 10 seeds
   \item \textbf{If it falls well short}, active dendritic nonlinearity matters, as on PCC.
   Proposal A is then rerun with a channel much stronger than the leak ($g_c\gg a$; the
   CIFAR-10 pilot, and the membrane arm of stage 1, start at $g_c=30$, comparable to $a$) and
-  a knee sharpened to match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}); this is a
-  configuration change, after measuring $a$ on the task. Beyond it, two routes need engineering, and which comes first is a
+  a knee sharpened to match ($m\theta\gg1$, Section~\ref{sec:cifar-passive}); on contextual
+  EMNIST this was done, and both stronger settings did worse (71.1\% and 49.2\%,
+  Section~\ref{sec:context}). Beyond it, two routes need engineering, and which comes first is a
   choice to discuss:
   \begin{itemize}
     \item \emph{Gates inside the energy, with the exact per-tree solver}
@@ -1649,15 +1653,24 @@ seed, with 95\% seed-bootstrap intervals:
   for the soma-gate model, 25 against 14\,s for the membrane model, on an A100).
 \end{itemize}
 
-\paragraph{Next: Proposal A with a strong, sharp channel (running).} The dendritic
+\paragraph{Proposal A with a strong, sharp channel.} The dendritic
 compartments' own conductance $a$, measured on stage 1's calibration batches, has a median
 of 23.6 over compartments (1.5--33 across tree levels;
 \code{scripts/context\_measure\_conductance.py}, \code{data/context\_measure\_conductance.json};
 recomputing stage 1's setting gives its calibrated median threshold, 0.23). For $g_c=3a=71$
 and $10a=236$ the calibrated knees reach a median $m\theta$ of 10 at $m=77$ and $m=198$; 9\% of
 compartments, the tips of the first layer's inhibitory trees, whose own conductance is about
-1.5, keep soft knees. Three seeds of each, paired with stage 1's seeds. Beyond it, the choice between Proposal B and the exact per-tree
-solver of Section~\ref{sec:plan}.
+1.5, keep soft knees. Three seeds of each, paired with stage 1's seeds
+(\code{data/context\_membrane\_strong.csv}). Both do worse than the weak channel, and the
+stronger one far worse: 71.1\% at $g_c=71$ (69.7--73.0 by seed) and 49.2\% at $g_c=236$
+(47.6--51.1), against 73.97\% for the soma gate alone and 73.54\% for the weak channel on the
+same seeds. Both learned more slowly from the start (validation accuracy about 0.5 and 0.15
+near epoch 200, against about 0.6 in stage 1). A rectifying channel can only lower a
+compartment's gain, and clamping harder presumably squeezes more of the input into the
+narrow band below the knee; on this task, as on PCC, it does not replace the gates.
+
+\paragraph{Next.} The choice between Proposal B and the exact per-tree solver
+(Section~\ref{sec:plan}).
 
 \section{Limitations and next steps}
 \label{sec:limits}
@@ -1688,7 +1701,8 @@ solver of Section~\ref{sec:plan}.
   weak, and training moved most thresholds below 0. On PCC, A with $g_c$ up to about $7a$ does
   not learn the task, though its strongest channels started with soft knees
   (Section~\ref{sec:pcc-membrane}); a rerun with $g_c\gg a$ needs $m$ scaled up with it
-  (about 150 at $g_c=100$ on PCC, for $m\theta\approx10$). Proposal B (Section~\ref{sec:gates})
+  (about 150 at $g_c=100$ on PCC, for $m\theta\approx10$); on contextual EMNIST such a rerun,
+  with sharp knees, did worse (Section~\ref{sec:context}). Proposal B (Section~\ref{sec:gates})
   remains untried; whether to build it before the exact per-tree solver is weighed in
   Section~\ref{sec:plan}.
   \item \textbf{Coupling strength.} Matched two-way and one-way models have the same average
