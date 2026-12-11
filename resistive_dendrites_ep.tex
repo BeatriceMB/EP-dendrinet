@@ -16,10 +16,15 @@
 \date{}
 
 \begin{document}
-\maketitle
-
+\thispagestyle{plain}
 \begin{center}
-\fbox{\parbox{0.92\linewidth}{\small
+{\LARGE\bfseries Resistive dendrites and equilibrium propagation in DendriNet\par}
+\end{center}
+\vspace{0.6em}
+
+\noindent
+\setlength{\fboxsep}{6pt}%
+\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
 \textbf{In short.} DendriNet's dendrites are one-way: a branch drives its parent, but the
 parent never acts back on the branch. In biological dendrites, however, axial coupling along
 the dendritic cable is passive and resistive, so current flows in both directions. I
@@ -80,8 +85,8 @@ regenerative channel or the exact per-tree solver.
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
 commits and run folders are listed in the companion technical notes
 (\code{technical\_notes/}).}}
-\end{center}
 
+\clearpage
 \tableofcontents
 \clearpage
 
