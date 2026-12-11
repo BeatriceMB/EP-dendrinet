@@ -1687,7 +1687,11 @@ comparable amplification (85.7--91.1\%), although its gain at threshold can reac
 paper's slope; why is not known. At $\rho=0.9$ it does not learn (chance is 25\%), also for
 reasons not yet known; one possibility is that the energy flattens at threshold as $\rho$
 approaches 1, so that relaxation and learning slow down. The runs at $\rho=0.75$ trained
-longest (best epochs 1\,642--2\,603, against 561--1\,186 at $\rho=0.5$).
+longest (best epochs 1\,642--2\,603, against 561--1\,186 at $\rho=0.5$). On the trained
+checkpoints, the convex channels sit near threshold (80--93\% of compartments within $1/m$ at
+$\rho=0.75$) and roughly double the local gain (median 1.6--1.9). The channel has no reversal
+potential, though, so a few tips are driven past the excitatory reversal: 2.4--2.8\% at
+$\rho=0.75$ and 36\% at $\rho=0.9$ (\code{data/pcc\_proposal\_b\_forward\_check.csv}).
 
 \paragraph{Graded and bistable channels.} With the cap, a channel amplifies smoothly and every
 input has a single settled state. Without it, a channel strong enough to outweigh the
@@ -1708,12 +1712,11 @@ the computation PCC needs would be done in such a dendrite by plateaus, a predic
 biological dendrites. If not, even plateaus do not reproduce the paper's computation under
 gradient training. Configured (\code{studies/pcc/configs/regenerative/pcc\_two\_way\_regen\_free\_*}):
 no cap, a starting strength with $\gamma m/2=1.5$ or 3 times 15, $m=4$ or 10, 3 seeds each;
-$\gamma$, $m$ and $b$ trained. A local check (CPU, seed 0, 200 epochs, $1.5\times$, $m=4$)
-trained (validation loss 1.21 at epoch 200, still falling) and settled with the existing Newton
-solver (0.8\% of samples once needed more than 50 steps). On its checkpoint every one of 512 test
-samples settles in a different state from all-low and all-high starting voltages, with peak
-channel slopes 1.4 and 7.5 times the compartments' own conductance: training, not the
-initialisation, made the branches bistable. Not yet run on the cluster.
+$\gamma$, $m$ and $b$ trained. Without the cap, the runs reached 45.5--54.9\%. Nearly every
+input has two settled states, but the network computes in the down state: channels sit
+2--3/$m$ below threshold, with local gain 1.0--1.1. The up state is not a plateau: with no
+reversal, voltages run past 1 (34--70\% of compartments). These runs never used plateaus. The
+next step could be a channel with a reversal potential.
 
 \paragraph{Next.} EP on the best convex setting ($\rho=0.75$, $m=4$, same seeds): its energy is
 convex for every input, so EP should match backpropagation, as on the soma-gate and membrane
