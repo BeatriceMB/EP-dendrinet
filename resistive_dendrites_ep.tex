@@ -136,8 +136,38 @@ next.
   gate ($+0.02$ points), and stronger, sharper channels do worse (71.1\% and 49.2\% at
   $g_c=71$ and 236, 3 seeds). \emph{Gates inside the energy and Proposal A are no longer
   pursued; Proposal B is, first convex, then bistable (Section~\ref{sec:pcc-regen}).}
-  \item \textbf{Does EP match backpropagation on the best of them?} The end point.
+  \item \textbf{Does EP match backpropagation on the best of them?} The original end point,
+  now folded into the question below.
 \end{enumerate}
+
+\paragraph{The central question is shifting.} The work began by asking whether EP can be made to
+match backpropagation on DendriNet. The results so far turn that into a sharper question:
+\begin{quote}
+\emph{Does an energy-based, physically reciprocal dendrite have to cross into bistable,
+NMDA-like plateaus to solve nonlinear tasks, and how do gradient learning and EP behave once it
+does?}
+\end{quote}
+The first half rests on three findings. PCC needs dendritic amplification: the paper's model
+reaches 55\% without it, 91\% with a gate slope of 2 and 94.6\% at 4
+(Section~\ref{sec:pcc-gates}). In a reciprocal tree, where the nonlinearity must be part of the
+energy for EP to be exact, a gate on the link stiffens its branch instead of amplifying it
+(Section~\ref{sec:pcc-genergy}), and a rectifying channel cannot amplify at all
+(Section~\ref{sec:pcc-membrane}). A regenerative, NMDA-like channel does amplify, but held convex
+it reaches 72.3\%, and pushing it towards the convexity limit stops learning
+(Section~\ref{sec:pcc-regen}). Whether the same channel without the cap, free to form plateaus,
+closes the gap is the test now configured.
+
+The second half is a question in its own right, with dynamics that are not obvious in advance.
+Once a branch is bistable its state depends on where its relaxation starts, as on history in a
+real neuron; the network's output can jump when a small weight change flips a branch; gradients,
+from backpropagation or EP, do not see those jumps; and EP is exact at whichever minimum is
+reached, but only there. In a local check, training itself drove the branches into the bistable
+regime (Section~\ref{sec:pcc-regen}). To be measured: how many samples are bistable as training
+proceeds, how often their settled state flips between epochs, whether EP's update still equals
+backpropagation's on them, and what this does to learning. Since the aim is to learn about
+biological dendrites, the network is settled by moving downhill in energy from each
+compartment's isolated voltage, close to how a dendrite relaxes, not by searching for each
+tree's global minimum, which a real dendrite need not reach.
 
 \paragraph{How the earlier results fit.} On the synthetic task, EP with the gates outside the
 energy (DendriNet's own gates, which nothing pulls back through) is approximate and explains 0.5 points less of the teacher's variance than backpropagation
@@ -193,9 +223,9 @@ on a real task.
 
 \paragraph{What decides the next step.} On PCC the second outcome below has already occurred:
 the soma gate alone falls far short, Proposal A at channel strengths up to about $7a$ does not
-recover the gates' effect, and the gates-inside model, the candidate that learns the task (84.3\% by
-backpropagation), is being retried with a smoothed gate before EP
-(Section~\ref{sec:pcc-genergy}). Stage 1 on contextual EMNIST compared the soma gate
+recover the gates' effect, the gates inside the energy learn the task only slowly (84.3\% by
+backpropagation) and are no longer pursued (Section~\ref{sec:pcc-genergy}), and Proposal B
+reaches 72.3\% while convex (Section~\ref{sec:pcc-regen}). Stage 1 on contextual EMNIST compared the soma gate
 alone with the gated two-way network, and either outcome would have been informative. The
 second occurred: the soma gate falls 2.31 points short, in all 10 seeds
 (Section~\ref{sec:context}), so the second branch below now applies there too.
@@ -1673,8 +1703,9 @@ initialisation, made the branches bistable. Not yet run on the cluster.
 
 \paragraph{Next.} EP on the best convex setting ($\rho=0.75$, $m=4$, same seeds): its energy is
 convex for every input, so EP should match backpropagation, as on the soma-gate and membrane
-models. In parallel, the uncapped (bistable) runs above, by backpropagation; whether they need
-the exact per-tree solver will show in how many samples fail to settle.
+models. In parallel, the uncapped (bistable) runs above, by backpropagation, settled downhill
+from each compartment's isolated voltage as now; a solver that searches for each tree's global
+minimum would pick states a relaxing dendrite need not reach, so it is not used here.
 
 {\raggedright
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
