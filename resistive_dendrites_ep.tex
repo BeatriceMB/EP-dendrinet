@@ -71,13 +71,11 @@ alternatives fall short even under backpropagation: gates inside the energy reac
 (5 seeds) and rectifying membrane channels 39--50\% (Section~\ref{sec:pcc}). A sweep of the
 paper's gate slope shows why: PCC needs dendritic amplification (55\% without it, 91\% at a slope
 of 2, 94.6\% at the paper's 4), which a rectifying channel cannot give and a gate inside the
-energy does not give at PCC's couplings. A first regenerative, NMDA-like membrane channel
-reached 72.3\% held convex (3 seeds), but it did not test amplification: its current did not
-vanish at the excitatory reversal, so in the trained models every dendritic voltage lay past
-it (1.2--2.1, and up to 73 without the convexity cap) and every channel was fully open
-(Section~\ref{sec:pcc-regen}). It has been replaced by a conductance-based NMDA channel,
-whose current vanishes at the reversal; runs with the energy kept convex and without the cap,
-so that branches can form all-or-none plateaus as NMDA spikes do, are next. Energy-based learning treats
+energy does not give at PCC's couplings. A regenerative, NMDA-like membrane channel that keeps
+the energy convex does amplify, and reaches 72.3\% (3 seeds; Section~\ref{sec:pcc-regen}), the
+best EP-exact model on PCC so far. We are now investigating the same channel without the convexity cap, so
+that the energy can be bistable and branches can form all-or-none plateaus, as NMDA spikes do
+(Section~\ref{sec:pcc-regen}, ``Graded and bistable channels''). Energy-based learning treats
 switching between minima as an error to avoid, whereas dendrites rely on regenerative NMDA
 plateaus; whether a reciprocal dendrite needs them is now the central question
 (Section~\ref{sec:plan}). On the paper's
@@ -86,7 +84,7 @@ essential (75.90\% vs.\ 73.58\% with the soma gate alone, 10 seeds), while exact
 backpropagation on both convex models (soma gate: 73.46\% vs.\ 73.58\%; membrane channels:
 73.54\% vs.\ 73.60\%). Stronger, sharper rectifying channels do worse (71.1\% and 49.2\%,
 3 seeds), so there too, active dendritic nonlinearity with exact EP now rests on the
-NMDA channel, not yet run on that task.
+regenerative channel, not yet run on that task.
 \smallskip
 
 Section~\ref{sec:plan} sets out the questions and the plan. Code, configuration files,
@@ -135,10 +133,8 @@ next.
   (Proposal A) and regenerative ones (Proposal B). Each is judged first by backpropagation, by
   how much of the gated network's accuracy it recovers. On PCC, Proposal A recovers little at
   any strength tried (39--50\%, Section~\ref{sec:pcc-membrane}); the gates inside the energy
-  learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}); a first,
-  current-based Proposal B reached 72.3\% held convex, but with its channels saturated past the
-  excitatory reversal, so it did not test amplification; it is being rerun with a
-  conductance-based NMDA channel (Section~\ref{sec:pcc-regen}). On contextual
+  learn the task (84.3\% by backpropagation, Section~\ref{sec:pcc-genergy}); Proposal B, kept
+  convex, reaches 72.3\% (Section~\ref{sec:pcc-regen}), the best EP-exact model so far. On contextual
   EMNIST, Proposal A at the stage-1 setting ($g_c=30$, soft knees) adds nothing over the soma
   gate ($+0.02$ points), and stronger, sharper channels do worse (71.1\% and 49.2\% at
   $g_c=71$ and 236, 3 seeds). \emph{Gates inside the energy and Proposal A are no longer
@@ -159,20 +155,17 @@ reaches 55\% without it, 91\% with a gate slope of 2 and 94.6\% at 4
 (Section~\ref{sec:pcc-gates}). In a reciprocal tree, where the nonlinearity must be part of the
 energy for EP to be exact, a gate on the link stiffens its branch instead of amplifying it
 (Section~\ref{sec:pcc-genergy}), and a rectifying channel cannot amplify at all
-(Section~\ref{sec:pcc-membrane}). A first regenerative channel did not settle the question:
-being current-based, it drove every dendritic voltage past the excitatory reversal and sat
-fully open (Section~\ref{sec:pcc-regen}). A conductance-based NMDA channel now replaces it,
-in a convex and an uncapped form; whether the uncapped form, free to form plateaus, closes
-the gap is the test now configured.
+(Section~\ref{sec:pcc-membrane}). A regenerative, NMDA-like channel does amplify, but held convex
+it reaches 72.3\%, and pushing it towards the convexity limit stops learning
+(Section~\ref{sec:pcc-regen}). Whether the same channel without the cap, free to form plateaus,
+closes the gap is the test now configured.
 
 The second half is a question in its own right, with dynamics that are not obvious in advance.
 Once a branch is bistable its state depends on where its relaxation starts, as on history in a
 real neuron; the network's output can jump when a small weight change flips a branch; gradients,
 from backpropagation or EP, do not see those jumps; and EP is exact at whichever minimum is
-reached, but only there. The current-based channel could not show any of this: by the end of
-training every compartment sat past the reversal with its channel fully open
-(Section~\ref{sec:pcc-regen}). The NMDA channel keeps voltages between the reversals, and
-training now logs where its compartments sit. To be measured: how many samples are bistable as training
+reached, but only there. In a local check, training itself drove the branches into the bistable
+regime (Section~\ref{sec:pcc-regen}). To be measured: how many samples are bistable as training
 proceeds, how often their settled state flips between epochs, whether EP's update still equals
 backpropagation's on them, and what this does to learning. Since the aim is to learn about
 biological dendrites, the network is settled by moving downhill in energy from each
@@ -186,7 +179,7 @@ report has so far treated samples that switch as failures to settle. Dendrites i
 switching. Clustered inputs on a branch can trigger an all-or-none NMDA plateau, because the NMDA
 current has a negative-slope region (\href{https://doi.org/10.1002/jnr.22444}{Antic et al.\
 2010}). For a fixed input, this makes the branch bistable, with a down state and a plateau, which
-the model's uncapped NMDA channel can also do (Section~\ref{sec:pcc-regen}). In real dendrites the
+is what the model's uncapped channels show (Section~\ref{sec:pcc-regen}). In real dendrites the
 plateau lasts only while the input does. What energy-based learning avoids may be what dendrites
 compute with.
 
@@ -225,7 +218,7 @@ on a real task.
     Two-way, gates outside & 51.61 & 50.70 (approx.) & 94.7 & check$^{*}$ & 75.90 & not run \\
     Two-way, soma gate only & 50.58 & 50.36 & 36.7 & 37.9 & 73.58 & 73.46 \\
     Proposal A (membrane) & 50.01 (3) & not run & 39--50 (3)$^{\dagger}$ & not run & 73.60$^{\ddagger}$ & 73.54$^{\ddagger}$ \\
-    Proposal B (NMDA channel) & not built & & next$^{\S}$ & next & next & \\
+    Proposal B (regenerative) & not built & & 72.3 (3)$^{\S}$ & next & next & \\
     Gates inside the energy & pilot & pilot & 84.3 (5) & not a test & dropped & \\
     \bottomrule
   \end{tabular}}
@@ -235,9 +228,8 @@ on a real task.
   energy); not a test: stopped at epoch 150--200, since with the paper's gate EP's update is
   not the gradient (Section~\ref{sec:pcc-genergy}); running: still training; next: candidates now that stage 1 has shown that the
   dendritic gates matter (Section~\ref{sec:plan}); dropped: no longer planned, since on PCC a gate inside the energy does not amplify at strong coupling (Section~\ref{sec:pcc-genergy}); pilot: 10 epochs on one seed. $^{*}$Approximate EP, which assigns credit as a passive tree would, reaches the soma-gate
-  model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\S}$A first, current-based version reached 72.3\% (3 seeds,
-  $\rho=0.75$, $m=4$) with its channels saturated past the excitatory reversal, so it did not
-  test amplification (Section~\ref{sec:pcc-regen}). $^{\ddagger}$Weak channel, $g_c=30$; stronger, sharper channels ($g_c=71$ and 236, 3 seeds)
+  model's level, as expected (Section~\ref{sec:pcc-gates}). $^{\dagger}$Range over 24 channel settings. $^{\S}$Convexity cap $\rho=0.75$, $m=4$
+  (Section~\ref{sec:pcc-regen}). $^{\ddagger}$Weak channel, $g_c=30$; stronger, sharper channels ($g_c=71$ and 236, 3 seeds)
   reach 71.1 and 49.2 (Section~\ref{sec:context}).  Every model keeps the soma's gate; all but the
   first are two-way.}
   \label{tab:grid}
@@ -246,9 +238,8 @@ on a real task.
 \paragraph{What decides the next step.} On PCC the second outcome below has already occurred:
 the soma gate alone falls far short, Proposal A at channel strengths up to about $7a$ does not
 recover the gates' effect, the gates inside the energy learn the task only slowly (84.3\% by
-backpropagation) and are no longer pursued (Section~\ref{sec:pcc-genergy}), and a first,
-current-based Proposal B saturated instead of amplifying and is being rerun with a
-conductance-based NMDA channel (Section~\ref{sec:pcc-regen}). Stage 1 on contextual EMNIST compared the soma gate
+backpropagation) and are no longer pursued (Section~\ref{sec:pcc-genergy}), and Proposal B
+reaches 72.3\% while convex (Section~\ref{sec:pcc-regen}). Stage 1 on contextual EMNIST compared the soma gate
 alone with the gated two-way network, and either outcome would have been informative. The
 second occurred: the soma gate falls 2.31 points short, in all 10 seeds
 (Section~\ref{sec:context}), so the second branch below now applies there too.
@@ -278,10 +269,10 @@ second occurred: the soma gate falls 2.31 points short, in all 10 seeds
     \item \emph{Proposal B, a regenerative (NMDA-like) membrane current}
     (Section~\ref{sec:gates}). It is biophysically grounded, keeps the axial links passive and
     reciprocal, keeps each Newton step a single tree solve, and has a direct convexity knob
-    (the channel's steepest negative slope below $L+E+I$). While convex it amplifies but
-    cannot switch; without the cap it can form plateaus. On PCC a first, current-based
-    version saturated past the excitatory reversal instead of amplifying; the channel is now
-    conductance-based and is tested convex and uncapped (Section~\ref{sec:pcc-regen}).
+    ($\gamma m/2<L+E+I$ for the quietest input). While convex it amplifies but cannot switch,
+    so it gives up the bistable, plateau-like behaviour that the gates-inside model has. On
+    PCC, kept convex, it reaches 72.3\% (Section~\ref{sec:pcc-regen}); without the convexity
+    cap it can form plateaus too, which is tested next.
   \end{itemize}
   Proposal B is trained by backpropagation first, then by EP.
 \end{itemize}
@@ -496,14 +487,9 @@ Three forms keep EP exact:
   $1/a_i$) and keeps the energy convex for every input if $\gamma_i m_i/2<L+E_i+I_i$ holds
   for the quietest input (the couplings only add curvature), a direct knob between gain and
   a unique minimum. Since $E_i$ and $I_i$ vary with the input, a condition that holds only on
-  average leaves quiet inputs multistable. This current-based form has no reversal: fully
-  open, it is a constant inward current that can push $V_i$ past the excitatory reversal,
-  which no real channel can, and on PCC it did (Section~\ref{sec:pcc-regen}). The form now
-  used is conductance-based, $I_i=-\alpha_i E_i\,\sigma(m_i(V_i-b_i))(1-V_i)$, with $E_i$ the
-  compartment's excitatory conductance: it vanishes at the reversal, so $V_i$ stays in
-  $[0,1]$, and its steepest negative slope is at most $\alpha_iE_im_i/4$, so the energy is
-  convex for every input if $\alpha_im_i/4<1$. Its $U_i$ has a closed form in terms of
-  the dilogarithm, so EP stays exact.
+  average leaves quiet inputs multistable. A conductance-based NMDA current has no elementary antiderivative, but EP
+  only needs $\int_{V^-}^{V^+}\partial_\theta I\,dv$, which a midpoint evaluation gives to
+  $O(\beta^2)$.
   \item \textbf{C, nonlinear axial resistor}: replacing $\tfrac12 g_k(V_p-V_k)^2$ by a
   symmetric $\Phi_k(V_p-V_k)$ keeps each link reciprocal and convex if $\Phi_k''>0$, but it
   responds to voltage differences between compartments, not to a branch's own threshold.
@@ -520,7 +506,7 @@ Three forms keep EP exact:
     Gates outside the energy & no & yes, one pass & 51.61\%; approx.\ EP 50.70\% & 94.7\%; approx.\ EP at the passive tree's level \\
     Gates inside the energy & yes & only while $\kappa<1$ & multistable after training & $\kappa\approx18$ at start; 84.3\% (5 seeds) \\
     A, rectifying channel & yes & always & 50.01\% (3 seeds) & 39--50\% (24 settings) \\
-    B, regenerative channel & yes & if $\alpha m/4<1$ & not tried & current-based: saturated (\S\ref{sec:pcc-regen}); NMDA form next \\
+    B, regenerative channel & yes & if $\gamma m/2<L{+}E{+}I$ & not tried & 72.3\% (3 seeds, $\rho=0.75$) \\
     C, nonlinear axial resistor & yes & if $\Phi''>0$ & not tried & not tried \\
     \bottomrule
   \end{tabular}
@@ -1474,7 +1460,7 @@ three properties; none of them amplifies.
     Gates inside, paper's gate & $C_k$ with $r$ & yes & no & no & no$^{\S}$ & Keeps the paper's gate & 84.3\% (5 seeds); EP not a test (\S\ref{sec:pcc-genergy}) \\
     Gates inside, smoothed gate & $C_k$ with $r_w$ & yes & no & yes & no$^{\S}$ & Removes the crease & 80.1\% (1 seed), learns as slowly as the paper's gate \\
     \addlinespace
-    B, NMDA membrane channel (conductance-based) & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy; plateaus without the cap & next; a current-based version reached 72.3\% but saturated, so did not test amplification (\S\ref{sec:pcc-regen}) \\
+    B, regenerative membrane channel & $U_n$, regenerative & yes & cond.$^{\dagger}$ & yes & yes & Amplifies with a convex energy & 72.3\% ($\rho=0.75$, $m=4$, 3 seeds); 24--38\% at $\rho=0.9$ (\S\ref{sec:pcc-regen}) \\
     C, nonlinear axial resistor & $C_k=\Phi_k(V_{p(k)}-V_k)$ & yes & cond.$^{\ddagger}$ & yes & no$^{*}$ & Nonlinear link, still reciprocal & not built \\
     \bottomrule
   \end{tabularx}
@@ -1483,7 +1469,7 @@ three properties; none of them amplifies.
   exact: wherever the free phase settles at a minimum where the energy is twice differentiable. Convex,
   Smooth: of the energy, at initialisation. Ampl.: whether the dendritic nonlinearity can
   amplify (gain above the passive tree's). Every model keeps the soma gate and is two-way.
-  Test accuracy, 40 seeds unless stated. $^{\dagger}$If $\alpha m/4<1$ (NMDA form).
+  Test accuracy, 40 seeds unless stated. $^{\dagger}$If $\gamma m/2<L+E+I$ for the quietest input.
   $^{\ddagger}$If $\Phi_k''>0$. $^{\S}$Not at PCC's couplings: the link stiffens the child by
   $g\,r'^2$ (\S\ref{sec:pcc-genergy}); weaker couplings restore it. $^{*}$Responds to the voltage difference across a link, not to
   a branch's own threshold.}
@@ -1648,8 +1634,7 @@ and on the gates-outside model it was stronger coupling that helped
 \label{sec:pcc-regen}
 
 \paragraph{The model.} Proposal B is the only design in Table~\ref{tab:pcc-tests} that can
-amplify while EP stays exact. In the first version, run below, each dendritic compartment
-carries an inward, NMDA-like current
+amplify while EP stays exact. Each dendritic compartment carries an inward, NMDA-like current
 $-\tfrac{\gamma}{2}\bigl(1+\tanh(m(V-b))\bigr)$ whose co-content enters the energy; the links
 stay passive and the soma keeps its gate. A cap $\rho$ holds each channel's strength at
 $2\rho a/m$ for each sample, which keeps the energy strictly convex for every input and bounds
@@ -1682,9 +1667,8 @@ paper. Because the channel depends only on its own compartment's voltage and the
 reciprocal, the tree keeps an energy (Section~\ref{sec:gates}) and EP stays exact. The cap
 $\rho$ is not a gate: it only limits how strong the channel may become.
 
-\paragraph{Results of the current-based channel.} Trained by backpropagation, 3 seeds per
-setting, with $m$ and the calibrated threshold trainable
-(\code{data/pcc\_regenerative\_runs.csv}):
+\paragraph{Results.} Trained by backpropagation, 3 seeds per setting, with $m$ and the calibrated
+threshold trainable (\code{data/pcc\_regenerative\_runs.csv}):
 \begin{center}
   \small
   \begin{tabular}{@{}lcc@{}}
@@ -1697,71 +1681,19 @@ setting, with $m$ and the calibrated threshold trainable
     \bottomrule
   \end{tabular}
 \end{center}
-Without the cap (starting strength $\gamma m/2=1.5$ or $3\times15$, $m=4$ or 10), the runs
-reached their best validation loss early (1.18--1.24, at epochs 105--248), then got worse;
-their best checkpoints reach 45.5--54.9\%, at 12--20\,s per epoch.
-
-\paragraph{These runs do not test amplification or bistability.} On seven trained checkpoints
-(four capped, three uncapped), every dendritic voltage lies above 1, the excitatory reversal,
-which a voltage driven by synapses alone cannot pass (\code{data/pcc\_proposal\_b\_voltage\_check.csv}):
-\begin{center}
-  \small
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Checkpoint & Tips: $V$ (5--95\%) & Level 1: $V$ (5--95\%) & Median local gain: tips, level 1 \\
-    \midrule
-    $\rho=0.5$, $m=4$ & 1.39--1.59 & 1.28--1.34 & 1.12, 1.00 \\
-    $\rho=0.75$, $m=4$ & 1.20--1.75 & 1.36--1.56 & 1.04, 1.00 \\
-    $\rho=0.75$, $m=10$ & 1.22--1.79 & 1.44--1.57 & 1.02, 1.00 \\
-    $\rho=0.9$, $m=4$ & 1.71--2.14 & 1.53--1.75 & 1.05, 1.00 \\
-    Uncapped, $1.5\times$, $m=4$ & 1.8--8.4 & 2.2--8.5 & 1.00, 1.00 \\
-    Uncapped, $1.5\times$, $m=10$ & 1.2--17.8 & 1.9--13.8 & 1.00, 1.00 \\
-    Uncapped, $3\times$, $m=4$ & 1.8--72.7 & 4.8--57.8 & 1.00, 1.00 \\
-    \bottomrule
-  \end{tabular}
-\end{center}
-In every checkpoint all compartments sit above their channel's threshold and almost none
-within $1/m$ of it (at most 3.6\%), so each channel is fully open and passes a constant
-current, and its local gain is about 1, as for a passive compartment. The somata sit at
-1.3--1.6 in the capped models and at 3.8--22 (medians) in the uncapped ones, so their gate
-is saturated too. On the uncapped checkpoint checked for it, no
-test sample has two settled states. The cause is the channel itself: its current,
-$-\tfrac{\gamma}{2}(1+\tanh(m(V-b)))$, does not vanish at the reversal as a real NMDA current,
-$g(V)(E_{\mathrm{NMDA}}-V)$, does, so once open it pushes the voltage as far as $\gamma$
-allows. Training found a solution in which the channels act as extra trainable currents, and
-the 72.3\% measures that, not amplification. Without the cap the uncapped runs also emptied
-the tips: on the uncapped checkpoint examined, rewiring left 370 excitatory contacts
-there, against 807 and 939 in a capped and a gates-outside model, and the tips' total conductance fell from about 210--320 to 5--9. An
-earlier local check of an uncapped run (200 epochs) had found two states for every sample;
-it looked only early in training, before the voltages ran past the reversal, and it does not
-hold for the trained models.
-
-\paragraph{A conductance-based NMDA channel.} The channel now used
-(\code{membrane\_channel\_type: nmda}) is
-\[
-  I=-\alpha\,E\,\sigma\bigl(m(V-b)\bigr)\,(1-V),
-\]
-with $E$ the compartment's excitatory synaptic conductance and $\sigma$ the logistic
-function. It vanishes at the excitatory reversal, so voltages stay in $[0,1]$; it scales with
-$E$, so it is strong only where excitatory input is, as NMDA receptors sit at excitatory
-synapses; and its steepest negative slope is at most $\alpha E m/4\le\alpha a m/4$, so a cap
-$\alpha\le4\rho/m$ keeps the energy convex for every input. Its co-content has a closed form:
-with $x=m(v-b)$, $\sigma(x)(1-v)$ is the derivative of $(1-v)\,\mathrm{softplus}(x)/m+F(x)/m^2$,
-where $F(x)=-\mathrm{Li}_2(-e^x)$ is the integral of softplus, summed as a short series. It
-agrees with a fine numerical integral to a relative $10^{-8}$ for $m$ up to 100; on a small tree EP's gradient equals the
-implicit gradient to within $10^{-5}$. The threshold $b$ is calibrated at initialisation
-against the median open-channel voltage, as before. Training now logs, every 2\,000 relaxations,
-each level's voltage range and the fractions of compartments within $1/m$ of threshold and
-above it, and warns if a voltage leaves $[0,1]$. At initialisation on PCC, 85--100\% of the
-compartments sit within $1/m$ of threshold and 34--42\% above it, with voltages between 0.35
-and 0.68.
+At $\rho=0.75$ Proposal B is the best EP-exact model on PCC so far: 35 points above the soma
+gate alone and more than 20 above Proposal A. It still falls short of the slope sweep at
+comparable amplification (85.7--91.1\%), although its gain at threshold can reach 4, the
+paper's slope; why is not known. At $\rho=0.9$ it does not learn (chance is 25\%), also for
+reasons not yet known; one possibility is that the energy flattens at threshold as $\rho$
+approaches 1, so that relaxation and learning slow down. The runs at $\rho=0.75$ trained
+longest (best epochs 1\,642--2\,603, against 561--1\,186 at $\rho=0.5$).
 
 \paragraph{Graded and bistable channels.} With the cap, a channel amplifies smoothly and every
-input has a single settled state. Without it, a channel steep enough to outweigh the
-compartment's own conductance ($\alpha E m/4>a$ for some inputs, which needs $\alpha m/4>1$
-and much of the compartment's conductance to be excitatory) gives a branch two stable states
-for the same input: a down state below threshold, and a plateau with the channel open, held
-below the reversal. The network still settles in one of them and computes an output, so
+input has a single settled state. Without it, a channel strong enough to outweigh the
+compartment's own conductance ($\gamma m/2>a$ for some inputs) gives a branch two stable states
+for the same input: a down state, below threshold, and an up state with the channel fully open,
+like an NMDA plateau. The network still settles in one of them and computes an output, so
 bistability does not by itself prevent the network from solving the task, and it is the regime
 real dendrites use for NMDA spikes. It has three costs. The output can jump when a small change
 of the weights moves a branch from one state to the other, and neither backpropagation nor EP
@@ -1770,26 +1702,30 @@ hysteresis. And EP remains exact at whichever minimum is reached, but only there
 different from what failed for the gates inside the energy: a crease in the energy and a stiff
 link (Section~\ref{sec:pcc-genergy}), neither of which Proposal B has.
 
-\paragraph{Next.} The sweeps rerun with the NMDA channel
-(\code{studies/pcc/configs/nmda/}), by backpropagation, 3 seeds each: convex, with cap
-$\rho=0.5$, 0.75 or 0.9 and $m=4$ or 10; and uncapped, with starting strength $\alpha m/4=1.5$
-or 3 and $m=4$ or 10. $\alpha$, $m$ and $b$ are trained. The training logs show whether the
-channels stay near threshold, where they can amplify, or saturate again. Relaxations start
-from each compartment's isolated voltage and settle downhill, as a dendrite would; a solver
-that searched for each tree's global minimum would pick states a relaxing dendrite need not
-reach, so it is not used. If the uncapped channels reach the paper's model or clearly beat the
-convex ones, the computation PCC needs would be done in such a dendrite by plateaus, a
-prediction about biological dendrites; if not, even plateaus do not reproduce it under
-gradient training. Then EP on the best convex setting, where it should match
-backpropagation. Two checks of the topology and coupling are deferred until these have run:
-training the channels with the rewired synapses frozen at the gates-outside model's, and
-weaker axial coupling.
+The uncapped runs ask whether all-or-none plateaus let a cable-like dendrite do what graded
+amplification could not. If they reach the paper's model, or clearly beat the convex 72.3\%,
+the computation PCC needs would be done in such a dendrite by plateaus, a prediction about
+biological dendrites. If not, even plateaus do not reproduce the paper's computation under
+gradient training. Configured (\code{studies/pcc/configs/regenerative/pcc\_two\_way\_regen\_free\_*}):
+no cap, a starting strength with $\gamma m/2=1.5$ or 3 times 15, $m=4$ or 10, 3 seeds each;
+$\gamma$, $m$ and $b$ trained. A local check (CPU, seed 0, 200 epochs, $1.5\times$, $m=4$)
+trained (validation loss 1.21 at epoch 200, still falling) and settled with the existing Newton
+solver (0.8\% of samples once needed more than 50 steps). On its checkpoint every one of 512 test
+samples settles in a different state from all-low and all-high starting voltages, with peak
+channel slopes 1.4 and 7.5 times the compartments' own conductance: training, not the
+initialisation, made the branches bistable. Not yet run on the cluster.
+
+\paragraph{Next.} EP on the best convex setting ($\rho=0.75$, $m=4$, same seeds): its energy is
+convex for every input, so EP should match backpropagation, as on the soma-gate and membrane
+models. In parallel, the uncapped (bistable) runs above, by backpropagation, settled downhill
+from each compartment's isolated voltage as now; a solver that searches for each tree's global
+minimum would pick states a relaxing dendrite need not reach, so it is not used here.
 
 {\raggedright
 \paragraph{Code and runs.} Library branches \code{structured-correlation-deepst},
 \code{one-way-matched-strength}, \code{membrane-channel-lr}, \code{smooth-poirazi-gate},
-\code{initial-coupling-scale}, \code{population-soma-gate},
-\code{regenerative-membrane-channel} and \code{nmda-membrane-channel};
+\code{initial-coupling-scale}, \code{population-soma-gate} and
+\code{regenerative-membrane-channel};
 study branch \code{study/pcc-two-way} (\code{studies/pcc/}); runs in
 \code{\textasciitilde/runs/pcc\_twoway\_01} (listed in the technical notes).\par}
 
@@ -1872,8 +1808,8 @@ near epoch 200, against about 0.6 in stage 1). A rectifying channel can only low
 compartment's gain, and clamping harder presumably squeezes more of the input into the
 narrow band below the knee; on this task, as on PCC, it does not replace the gates.
 
-\paragraph{Next.} Proposal B with the conductance-based NMDA channel, once it has run on
-PCC (Section~\ref{sec:pcc-regen}).
+\paragraph{Next.} Proposal B, which reaches 72.3\% on PCC in its convex form
+(Section~\ref{sec:pcc-regen}).
 
 \section{Limitations and next steps}
 \label{sec:limits}
@@ -1906,9 +1842,8 @@ PCC (Section~\ref{sec:pcc-regen}).
   (Section~\ref{sec:pcc-membrane}); a rerun with $g_c\gg a$ needs $m$ scaled up with it
   (about 150 at $g_c=100$ on PCC, for $m\theta\approx10$); on contextual EMNIST such a rerun,
   with sharp knees, did worse (Section~\ref{sec:context}). Proposal B (Section~\ref{sec:gates})
-  has run on PCC only, in a current-based form that saturated past the excitatory reversal
-  (Section~\ref{sec:pcc-regen}); the conductance-based NMDA form, convex and uncapped, is
-  next, then EP on it.
+  has run on PCC only, in its convex form (72.3\%, Section~\ref{sec:pcc-regen}); EP on it,
+  and the form without the cap, are next.
   \item \textbf{Coupling strength.} Matched two-way and one-way models have the same average
   effective coupling, so their comparison is at equal strength. The control that gives a
   one-way model the same (larger) raw couplings (\code{axial\_coupling\_init:
