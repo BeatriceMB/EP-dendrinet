@@ -172,22 +172,16 @@ biological dendrites, the network is settled by moving downhill in energy from e
 compartment's isolated voltage, close to how a dendrite relaxes, not by searching for each
 tree's global minimum, which a real dendrite need not reach.
 
-\paragraph{Why this is worth asking.} Energy-based learning and dendritic biology treat several
-stable states in opposite ways. EP's derivation allows the free phase to settle in any local
-minimum of the energy, but it relies on the nudged phase staying in the same minimum, which it
-argues from a small nudge; the two phases landing in different minima is the failure of
-contrastive Hebbian learning that EP was designed to avoid
-(\href{https://doi.org/10.3389/fncom.2017.00024}{Scellier and Bengio 2017}). Switching between
-minima is therefore treated as a source of error, and this report so far has treated it the same
-way, as samples that fail to settle (Sections~\ref{sec:cifar-multistable}
-and~\ref{sec:pcc-genergy}). Pyramidal dendrites, by contrast, rely on such switching: the NMDA
-receptor's current has a region of negative slope conductance, from the relief of its magnesium
-block, so clustered, co-active inputs on a thin branch can trigger a regenerative, all-or-none
-NMDA spike or plateau, and a single terminal branch can act as a decision-making computational
-subunit (reviewed by \href{https://doi.org/10.1002/jnr.22444}{Antic et al.\ 2010}). In a model,
-such a negative-slope current, once it outweighs the compartment's own conductance, gives the
-branch two stable states for the same input (Section~\ref{sec:pcc-regen}). What energy-based
-learning avoids may be what dendrites compute with.
+\paragraph{Why this is worth asking.} Energy-based learning treats switching between minima as
+an error. EP allows any local minimum, but needs the nudged phase to stay in the free phase's
+minimum (\href{https://doi.org/10.3389/fncom.2017.00024}{Scellier and Bengio 2017}), and this
+report has so far treated samples that switch as failures to settle. Dendrites instead rely on
+switching. Clustered inputs on a branch can trigger an all-or-none NMDA plateau, because the NMDA
+current has a negative-slope region (\href{https://doi.org/10.1002/jnr.22444}{Antic et al.\
+2010}). For a fixed input, this makes the branch bistable, with a down state and a plateau, which
+is what the model's uncapped channels show (Section~\ref{sec:pcc-regen}). In real dendrites the
+plateau lasts only while the input does. What energy-based learning avoids may be what dendrites
+compute with.
 
 \paragraph{How the earlier results fit.} On the synthetic task, EP with the gates outside the
 energy (DendriNet's own gates, which nothing pulls back through) is approximate and explains 0.5 points less of the teacher's variance than backpropagation
