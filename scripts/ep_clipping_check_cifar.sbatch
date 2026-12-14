@@ -23,6 +23,8 @@ o=${outs[$SLURM_ARRAY_TASK_ID]}
 runs=$(for s in $(seq 0 9); do ls -d "$HOME"/runs/cifar_primary_01/cifar_primary_shunting_${c}_s${s}_2026* | tail -1; done)
 out="$HOME/runs/cifar_primary_01/clipping_check"
 mkdir -p "$out"
+echo "node $(hostname), GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=name,compute_mode,memory.used --format=csv,noheader
 echo "condition $c, worktree $w ($(git -C "$HOME/code/$w" rev-parse --short HEAD))"
 PYTHONPATH="$HOME/code/$w/src" python "$HOME/jobs/ep_clipping_check.py" \
     "$out/$o.csv" $runs --batches 8 --device cuda
