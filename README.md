@@ -67,7 +67,13 @@ branches, listed in the technical notes).
   samples settle, on their checkpoints: scripts/pcc_ep_gradcheck.py -> data/pcc_genergy_*.csv
   (needs study/pcc-two-way on PYTHONPATH). The EP runs' own checkpoints, per batch:
   scripts/pcc_ep_runs_check.py -> data/pcc_genergy_ep_runs_batches.csv (the table was produced
-  by the same code run as a notebook cell). Table 9 lists
+  by the same code run as a notebook cell). Gradient clipping (Adam after clipping each entry at
+  5): scripts/ep_clipping_check.py on 50 runs (matched start, soma gate only and gates inside the
+  energy, each by backpropagation and by EP; seeds 0-9, 0-4 for gates inside the energy), rebuilt
+  initial state and best checkpoint, 8 training batches of 256, each run on the commit it was
+  trained with, torch 2.15 CPU -> data/pcc_clipping_check_raw.csv (per run, state, batch and
+  parameter group; 4 significant digits) and data/pcc_clipping_check_summary.csv. No entry ever
+  reaches 5 (largest 0.011). CIFAR-10: scripts/ep_clipping_check_cifar.sbatch. Table 9 lists
   every PCC variation. Summaries:
   `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
