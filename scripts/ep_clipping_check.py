@@ -44,9 +44,19 @@ import torch.nn.functional as F
 from dendritic_modeling.config.config import load_config
 from dendritic_modeling.scripts.script_utils.setup_utils import setup_environment
 from dendritic_modeling.scripts.training import train_experiments as te
-from dendritic_modeling.training.strategies.equilibrium_propagation import (
-    equilibrium_propagation,
-)
+try:  # library revisions from mid-December 2026 on
+    from dendritic_modeling.training.strategies.equilibrium_propagation import (
+        equilibrium_propagation,
+    )
+except ImportError:
+    equilibrium_propagation = None
+try:  # earlier revisions: gates-inside-the-energy trees only, no outside_gates
+    from dendritic_modeling.networks.architectures.excitation_inhibition.dendritic.gated_energy import (
+        set_equilibrium_propagation,
+    )
+except ImportError:
+    set_equilibrium_propagation = None
+EP_AVAILABLE = equilibrium_propagation is not None or set_equilibrium_propagation is not None
 
 logging.disable(logging.WARNING)
 
@@ -79,16 +89,21 @@ def build(run: str):
 
 def initialise(cfg, model, tr):
     """The start-of-training calibrations of train_experiments, in its order."""
-    te._maybe_match_axial_couplings(config=cfg, model=model, train_dataset=tr)
+    if hasattr(te, "_maybe_match_axial_couplings"):
+        te._maybe_match_axial_couplings(config=cfg, model=model, train_dataset=tr)
     if hasattr(te, "_maybe_calibrate_membrane_channels"):
         te._maybe_calibrate_membrane_channels(config=cfg, model=model, train_dataset=tr)
     te._maybe_calibrate_data_driven_reactivation(config=cfg, model=model, train_dataset=tr)
 
 
 def ep_options(run: str, cfg):
-    ep = dict(cfg.training.main.strategies.equilibrium_propagation.__dict__) if hasattr(
-        cfg.training.main.strategies.equilibrium_propagation, "__dict__"
-    ) else dict(cfg.training.main.strategies.equilibrium_propagation)
+    raw = getattr(getattr(cfg.training.main, "strategies", None), "equilibrium_propagation", None)
+    if raw is None:
+        ep = {}
+    elif isinstance(raw, dict):
+        ep = dict(raw)
+    else:
+        ep = dict(getattr(raw, "__dict__", {}))
     return float(ep.get("beta", 0.01)), str(ep.get("phase_dtype", "float64")), str(
         ep.get("outside_gates", "reject")
     )
@@ -101,10 +116,20 @@ def gradients(model, x, y, ep=None):
         F.cross_entropy(model(x), y).backward()
     else:
         beta, dtype, outside = ep
-        with equilibrium_propagation(
-            model, beta, dtype, strategy="check", outside_gates=outside
-        ):
-            F.cross_entropy(model(x), y).backward()
+        if equilibrium_propagation is not None:
+            with equilibrium_propagation(
+                model, beta, dtype, strategy="check", outside_gates=outside
+            ):
+                F.cross_entropy(model(x), y).backward()
+        else:
+            if outside != "reject":
+                raise ValueError("outside_gates: this library revision has no approximate EP")
+            if set_equilibrium_propagation(model, beta, phase_dtype=dtype) == 0:
+                raise ValueError("outside_gates: no gated-energy tree for EP in this model")
+            try:
+                F.cross_entropy(model(x), y).backward()
+            finally:
+                set_equilibrium_propagation(model, None)
     return {
         n: p.grad.detach().double().flatten().clone()
         for n, p in model.named_parameters()
@@ -124,7 +149,7 @@ def summarise(g_bp, g_ep, clip, groups):
         if not names:
             continue
         bp = torch.cat([g_bp[n] for n in names])
-        ep = torch.cat([g_ep[n] for n in names])
+        ep = torch.cat([g_ep[n] for n in names]) if g_ep is not None else torch.zeros_like(bp)
         # Masked-out contacts (sparse connectivity, DeepST) get zero gradient
         # from both rules; shares are taken over the entries either rule moves.
         active = (bp != 0) | (ep != 0)
@@ -135,7 +160,10 @@ def summarise(g_bp, g_ep, clip, groups):
         row = dict(group=grp, n_entries=int(active.numel()), n_active=int(active.sum()),
                    cos_ep_bp=cos(ep, bp), cos_ep_bp_clipped=cos(epc, bpc),
                    cos_epclipped_bp=cos(epc, bp), cos_bpclipped_bp=cos(bpc, bp))
-        for rule, g, gc in (("bp", bp, bpc), ("ep", ep, epc)):
+        if g_ep is None:
+            for k in ("cos_ep_bp", "cos_ep_bp_clipped", "cos_epclipped_bp"):
+                row[k] = float("nan")
+        for rule, g, gc in (("bp", bp, bpc), ("ep", ep, epc)) if g_ep is not None else (("bp", bp, bpc),):
             norm = float(g.norm())
             row.update({
                 f"{rule}_frac_clipped": float((g.abs() > clip).double().mean()),
@@ -181,20 +209,26 @@ def main():
         groups = {n: group_of(n) for n, _ in model.named_parameters()}
         for state_name, state in (("init", init_state), ("best", best_state)):
             model.load_state_dict(state)
-            for opt_outside in (outside, "approximate"):
+            # EP as the run's configuration sets it; trees with their gates outside
+            # the energy need outside_gates=approximate; a library revision without
+            # EP for this model gives backpropagation alone (EP columns empty).
+            for opt_outside in ((outside, "approximate") if EP_AVAILABLE else ()) + (None,):
                 try:
+                    batch_rows = []
                     for b in range(args.batches):
                         x, y = xs[b * bs:(b + 1) * bs], ys[b * bs:(b + 1) * bs]
                         g_bp = gradients(model, x, y)
-                        g_ep = gradients(model, x, y, (beta, dtype, opt_outside))
+                        g_ep = (None if opt_outside is None
+                                else gradients(model, x, y, (beta, dtype, opt_outside)))
                         for r in summarise(g_bp, g_ep, args.clip, groups):
-                            rows.append(dict(condition=condition, seed=seed,
-                                             trained_by=trained_by, state=state_name,
-                                             batch=b, beta=beta,
-                                             outside_gates=opt_outside, **r))
+                            batch_rows.append(dict(condition=condition, seed=seed,
+                                                   trained_by=trained_by, state=state_name,
+                                                   batch=b, beta=beta,
+                                                   outside_gates=opt_outside or "no_ep", **r))
+                    rows.extend(batch_rows)
                     break
                 except ValueError as err:
-                    if opt_outside == "approximate" or "outside_gates" not in str(err):
+                    if opt_outside is None or "outside_gates" not in str(err):
                         raise
         print(f"{name}: done", flush=True)
     pd.DataFrame(rows).to_csv(args.out, index=False)
