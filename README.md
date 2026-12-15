@@ -73,7 +73,12 @@ branches, listed in the technical notes).
   initial state and best checkpoint, 8 training batches of 256, each run on the commit it was
   trained with, torch 2.15 CPU -> data/pcc_clipping_check_raw.csv (per run, state, batch and
   parameter group; 4 significant digits) and data/pcc_clipping_check_summary.csv. No entry ever
-  reaches 5 (largest 0.011). CIFAR-10: scripts/ep_clipping_check_cifar.sbatch. Table 9 lists
+  reaches 5 (largest 0.011). CIFAR-10 (~/runs/cifar_primary_01, seeds 0-9, 8 batches of 256, A100,
+  each on its run's worktree; scripts/ep_clipping_check_cifar.sbatch, job 2422758 task 1, 2425020
+  task 2, 2426229 tasks 0, 3, 4) -> data/cifar_clipping_check_<table>.csv for two_way (a3325453,
+  backpropagation only: that commit has no EP), two_way_on_ep_code (the same checkpoints on f41620ac,
+  with approximate EP), two_way_ep, two_way_somagate, two_way_somagate_ep: one entry clipped in all
+  (a soma-gate parameter at 5.02, two_way_somagate seed 1, best checkpoint). Table 9 lists
   every PCC variation. Summaries:
   `python studies/pcc/collect.py ~/runs/pcc_twoway_01`. Reproduction on the paper's code:
   ~/runs/pcc_oneway_02, branch study/pcc-reproduction (on KempnerInstitute/DendriNet
