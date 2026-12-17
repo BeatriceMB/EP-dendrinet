@@ -25,6 +25,20 @@ branches, listed in the technical notes).
 - Two-way against one-way students by teacher kind (3, In short): variance explained and paired
   differences with seed-bootstrap intervals, 512 pairs per teacher kind;
   `python scripts/synthetic_twoway_vs_oneway.py ~/runs > data/synthetic_twoway_vs_oneway.csv`.
+- Section 5.4 (Interpretability: diagnosing where failures/differences come from; approximate EP on
+  PCC). Diagnosis: `scripts/approx_ep_couplings.py` on ~/runs/pcc_twoway_01 (pcc_two_way_matched
+  on 580d6b4e, pcc_two_way_matched_ep on 17292764; seeds 0-9; initial state and best checkpoint;
+  8 training batches of 256; float64) -> data/approx_ep_coupling_decomposition.csv (form x error,
+  per run, state, group and level), approx_ep_coupling_by_regime.csv (pooled by gate regime and
+  preferred class), approx_ep_coupling_loss.csv (one Adam-like step on the validation set). Figure
+  fig_approx_ep_couplings.pdf and data/approx_ep_coupling_by_regime_seed.csv:
+  `python scripts/fig_approx_ep_couplings.py <dir of *_samples.csv.gz>` (PGF backend, pdflatex).
+  Training: dendrinet-exp branch study/approx-ep-couplings, commit 7cd4d10
+  (studies/pcc/configs/coupling_rule, made by studies/pcc/make_coupling_rule_sweep.py), seeds 0-9
+  (checkpointed references 0-2), ~/runs/pcc_coupling_rule_01 -> data/approx_ep_coupling_runs.csv
+  (per run: accuracy, best epoch, DeepST contacts), approx_ep_coupling_training.csv (Table 7: means
+  and paired seed-bootstrap differences, 10,000 resamples), approx_ep_coupling_trajectories.csv
+  (contacts and mean |change in log coupling| every 100 epochs).
 - Figure 2 (fig_teacher_student.pdf, Section 3.1): schematic of the teacher-student task, no data;
   `python scripts/fig_teacher_student.py`.
 - Table 3 (3.2-3.4): paired ratios with 95% seed-bootstrap intervals from the stage-2 results of

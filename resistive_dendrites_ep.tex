@@ -1393,7 +1393,8 @@ tree would. Two checks on PCC (40 seeds) agree with this. On the soma-gate model
 energy is exact, EP matches the backpropagation gradient to $4\times10^{-6}$ at initialisation
 ($\beta=0.001$, nudged phases in float64) and trains as backpropagation does (37.9\%; $+1.14$
 points [$-0.75$, $+3.30$]). On the gated network, approximate EP reaches the soma-gate model's
-level (38.7\%), as expected of a rule that propagates credit through a passive tree.
+level (38.7\%), as expected of a rule that propagates credit through a passive tree;
+Section~\ref{sec:pcc-diagnosis} traces this to the synapse updates.
 
 \paragraph{How much amplification PCC needs.} In the paper's one-way model the Poirazi gate's
 slope at threshold is $m$, the most it amplifies. Setting the dendritic gates' $m$ and keeping
@@ -1477,6 +1478,116 @@ three properties; none of them amplifies.
   a branch's own threshold.}
   \label{tab:pcc-tests}
 \end{table}
+
+\subsection{Interpretability: diagnosing where failures/differences come from}
+\label{sec:pcc-diagnosis}
+
+Approximate EP reaches 37.2\% on the matched two-way network, where backpropagation reaches
+96.3\% (seeds 0--9). The gap comes from the synapses' updates, not the couplings': given
+backpropagation's synapse updates and its own coupling updates, approximate EP reaches 95.1\%.
+The coupling updates are wrong where the gates amplify, but how the couplings learn barely
+matters. This section traces both results. Code: \code{scripts/approx\_ep\_couplings.py}
+(diagnosis) and library options \code{coupling\_update} and \code{synapse\_update} (branch
+\code{study/approx-ep-couplings}, commit \code{7cd4d10}).
+
+\paragraph{Method.} Approximate EP is a formula, not a relaxation
+(Appendix~\ref{app:approx-ep}), so it can be taken apart term by term. The two-way pass was
+re-implemented in float64 with every quantity kept. It reproduces the library's output, its
+backpropagation gradient and its EP update to a relative error of $3\times10^{-9}$ or less, and
+with the gates replaced by the identity approximate EP equals backpropagation (20 networks:
+seeds 0--9 trained by each rule, at initialisation and at the best checkpoint; 8 training
+batches of 256). With $\varepsilon_n=\partial L/\partial\tilde V_n$, the exact gradient of a
+coupling from child $k$ to parent $p$ is
+\[
+  \frac{\partial L}{\partial g_k}=\Big(\frac{\varepsilon_p u_k}{h_p}
+  +\frac{\partial L}{\partial h_p}\Big)\frac{h_k^2}{(g_k+h_k)^2},\qquad
+  \frac{\partial L}{\partial h_p}=-\frac{\varepsilon_p\tilde V_p}{h_p}
+  +\frac{\partial L}{\partial g^{\mathrm{eff}}_p}\,\frac{g_p^2}{(g_p+h_p)^2},
+\]
+computed from the soma down; the second term is the child's load on its parent, which sets the
+parent's own coupling to the grandparent. Approximate EP instead uses the energy's coupling term,
+$(V_k-V_p)(\Delta V_k-\Delta V_p)$, with the passive nudge. Putting the gate slopes back in
+the nudge, $\Delta V_k=r'(\tilde V_k)\,g_k\Delta V_p/(h_k+g_k)$, gives $\Delta V_n=-\varepsilon_n/h_n$
+exactly. Crossing the two forms with the two errors separates a wrong form from a missing slope.
+
+\paragraph{The coupling updates have the wrong form.} At the matched start, approximate EP's
+coupling update has median cosine $-0.54$ with backpropagation's, negative in all 10 seeds.
+Putting the slopes back leaves it at $-0.43$. The exact form with EP's own passive error gives
+$1.000$, and $0.98$--$1.00$ at the trained checkpoints. The synapses are the other way round: EP's
+synapse updates have cosine 0.49--0.77, rising to 0.96--1.00 with the slopes put back. The
+coupling update needs the child's gated output $u_k$ where the energy form uses its voltage
+$V_k$; the two agree only where the gate is linear.
+
+\paragraph{The errors sit where the gates amplify} (Fig.~\ref{fig:approx-ep-couplings}). Below
+threshold all three updates agree with backpropagation (cosine 0.97--1.00). In the amplifying
+range, which carries 44--51\% of backpropagation's coupling gradient, approximate EP's coupling
+update points against it ($-0.88$ at the tips, $-0.92$ below the soma), and putting the slopes
+back does not change this; the gated form gives 0.99--1.00. Preferred-class samples drive the
+gates into that range (41\% of tip compartments against 15\% for the other classes; 60\%
+against 21\% one level up) and carry 72--80\% of the coupling gradient.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_approx_ep_couplings.pdf}
+  \caption{Where approximate EP's coupling updates go wrong on PCC. Backpropagation-trained
+  matched-start networks, best checkpoints, 10 seeds (dots), medians (ticks); 8 training batches
+  of 256. Each sample's contribution to each coupling update is summed within the gate regime of
+  the coupling's child; the cosine with backpropagation's update is shown for approximate EP
+  (energy form, passive error), the energy form with the gate slopes put back, and the gated form
+  with approximate EP's passive error. In brackets: the share of backpropagation's coupling
+  gradient that each regime carries (median over seeds). Script:
+  \code{scripts/fig\_approx\_ep\_couplings.py}; data: \code{data/approx\_ep\_coupling\_by\_regime\_seed.csv}.}
+  \label{fig:approx-ep-couplings}
+\end{figure}
+
+\paragraph{But the couplings do not decide the accuracy.} Over one Adam step, the couplings
+account for about $10^{-4}$ of the first-order change in validation loss under every rule; EP's
+synapse step lowers it about half as much as backpropagation's. Training settles it
+(Table~\ref{tab:approx-ep-couplings}): backpropagation's synapse updates with approximate EP's
+coupling updates train to 95.1\%, within 1.2 points of backpropagation, and none of the coupling
+changes lifts approximate EP. Even under backpropagation, frozen couplings cost $-0.7$ points
+[$-1.7$, $+0.3$], as on the synthetic task (Appendix~\ref{app:coupling}). DeepST's contacts follow
+the synapse rule: they grow from 1\,120 to about 2\,000 within the first few hundred epochs when
+the synapses learn by backpropagation and do not grow when they learn by approximate EP.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Synapses & Couplings & Test accuracy (\%) & Difference from backprop.\ (points) & Contacts \\
+    \midrule
+    backprop. & backprop. & 96.3 & & 2\,200 \\
+    backprop. & frozen & 95.6 & $-0.7$ [$-1.7$, $+0.3$] & 2\,114 \\
+    backprop. & approx.\ EP & 95.1 & $-1.2$ [$-2.4$, $-0.1$] & 1\,906 \\
+    \addlinespace
+    approx.\ EP & approx.\ EP & 37.2 & $-59.1$ [$-66.8$, $-50.2$] & 1\,120 \\
+    approx.\ EP & backprop. & 29.7 & $-66.6$ [$-69.0$, $-64.3$] & 1\,120 \\
+    approx.\ EP & gated form & 27.7 & $-68.6$ [$-70.8$, $-66.2$] & 1\,120 \\
+    approx.\ EP & frozen & 26.4 & $-69.9$ [$-73.0$, $-66.9$] & 1\,120 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Which update decides approximate EP's accuracy on PCC. Matched-start two-way network,
+  seeds 0--9; mean test accuracy, paired difference from backpropagation with a 95\% seed-bootstrap
+  interval, and the median number of DeepST contacts at the best checkpoint (1\,120 at the start).
+  The two reference rows are the 40-seed runs of Section~\ref{sec:pcc-gates}, restricted to seeds
+  0--9; the others ran on commit \code{7cd4d10}. Data: \code{data/approx\_ep\_coupling\_training.csv}.}
+  \label{tab:approx-ep-couplings}
+\end{table}
+
+\paragraph{Caveats.} Approximate EP does not reproduce well across commits: rerun on commit
+\code{7cd4d10}, its seeds 0--2 differ from the reference runs by $-11.7$, $+0.2$ and $-3.7$
+points (backpropagation: $+0.3$, $-0.4$, $-1.8$). The coupling variants' 7.5--10.8 points below
+approximate EP are within that spread, so they are not attributed to the couplings. The diagnosis
+uses the initial state and the best checkpoint only; the coupling cosines on the CIFAR-10 network
+(Section~\ref{sec:cifar-ep-approx}) have not been taken apart in the same way.
+
+\paragraph{What this means.} Approximate EP fails on PCC because its synapse updates leave out
+the gate slopes, so credit is assigned as in a passive tree. Two fixes keep the rule local: put
+the slopes into the sweep (each compartment needs only its own gate's slope, but the rule is no
+longer derived from an energy), or put the nonlinearity into the energy, as Proposal B does
+(Section~\ref{sec:pcc-regen}), where EP stays exact. The coupling update's form is a smaller,
+separate error, which the gated form fixes.
 
 \subsection{Membrane channels}
 \label{sec:pcc-membrane}
